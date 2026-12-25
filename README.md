@@ -90,4 +90,4 @@ existing files are backed up automatically to `~/.local/state/blood-dotfiles-bac
 
 ### <img src="assets/h-license.png" alt="LICENSE" height="44" />
 
-design language derived from [blood-lang.org](https://blood-lang.org) (see [`DESIGN.md`](DESIGN.md)). readme art inspired by [vein](https://github.com/dudumiranda3105/vein), [muoi](https://github.com/louishuyng/muoi), and [bloodyframes](https://github.com/tuancookiez-hub/bloodyframes). `Anton` and `OpenMono` are included under the SIL Open Font License (`fonts/blood/*-OFL.txt`).
+design language and fonts derived from [Blood](https://blood-lang.org) ([`anomalyco/blood`](https://github.com/anomalyco/blood); see [`DESIGN.md`](DESIGN.md)). `Anton` and `OpenMono` are included under the SIL Open Font License (`fonts/blood/*-OFL.txt`).
