@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="assets/banner-animated.svg" alt="Blood Dotfiles" width="100%" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/banner.png">
+    <img src="assets/banner.webp" alt="BLOOD DOTFILES — standalone print-inspired rice for Hyprland and Quickshell with a raymarched Bayer-dithered 3D blood droplet" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
@@ -15,7 +18,7 @@
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
-## `▸` icons
+### <img src="assets/h-icons.png" alt="ICONS" height="44" />
 
 106 bespoke geometric vector icons (`65` custom glyphs + `41` aliases) on elevated `#121110` tiles with `#3a3533` hairline borders, `#dc1f3a` corner crop ticks, and subtle halftone dots — crisp at every dock and bar size.
 
@@ -29,7 +32,7 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
-## `▸` what's inside
+### <img src="assets/h-inside.png" alt="INSIDE" height="44" />
 
 | path | contents |
 |---|---|
@@ -40,16 +43,16 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
 | `fastfetch/` | proportional high-res ASCII Blood drop logo + Blood-styled `config.jsonc` |
 | `fonts/blood/` | `Anton`, `OpenMono Kinky` (Regular/Italic), `OpenMono Condensed Medium`, `OpenMono Nerd` (Regular/Bold) + SIL OFL licenses |
 | `hypr/scripts/` | `app-icons`, `recolor`, `look` |
-| `assets/` | animated (`banner-animated.svg`) and static (`banner-static.svg`) Blood banners, `badges.svg`, `divider.svg`, and `icons-showcase.png` |
+| `assets/` | raymarched Bayer-4×4 animated (`banner.webp`) and static (`banner.png`) banners, torn red section stamps (`h-*.png`), `badges.svg`, `divider.svg`, and `icons-showcase.png` |
 | `install.sh` | non-destructive installer with timestamped backups |
 
 <p align="center">
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
-## `▸` palette
+### <img src="assets/h-palette.png" alt="PALETTE" height="44" />
 
-| role | hex | preview |
+| role | hex | notes |
 |---|---|---|
 | ground | `#0a0a0a` | near-black base |
 | surface | `#131211` | command bars & cards |
@@ -67,19 +70,7 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
-## `▸` static banner
-
-Prefer no motion? Swap the top image to `assets/banner-static.svg`:
-
-<p align="center">
-  <img src="assets/banner-static.svg" alt="Blood Dotfiles (static)" width="100%" />
-</p>
-
-<p align="center">
-  <img src="assets/divider.svg" width="100%" alt="" />
-</p>
-
-## `▸` install
+### <img src="assets/h-install.png" alt="INSTALL" height="44" />
 
 dependencies (arch / cachyos):
 `quickshell` · `hyprland` · `imagemagick` · `librsvg` · `jq` · `papirus-icon-theme` · `fastfetch` · `matugen`
@@ -97,6 +88,6 @@ existing files are backed up automatically to `~/.local/state/blood-dotfiles-bac
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
-<p align="center">
-  <sub>design language derived from <a href="https://blood-lang.org">blood-lang.org</a> (see <a href="DESIGN.md">DESIGN.md</a>). fonts under sil ofl.</sub>
-</p>
+### <img src="assets/h-license.png" alt="LICENSE" height="44" />
+
+design language derived from [blood-lang.org](https://blood-lang.org) (see [`DESIGN.md`](DESIGN.md)). readme art inspired by [vein](https://github.com/dudumiranda3105/vein), [muoi](https://github.com/louishuyng/muoi), and [bloodyframes](https://github.com/tuancookiez-hub/bloodyframes). `Anton` and `OpenMono` are included under the SIL Open Font License (`fonts/blood/*-OFL.txt`).
