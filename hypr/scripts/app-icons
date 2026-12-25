@@ -1,0 +1,528 @@
+#!/usr/bin/env python3
+"""One look for all app icons: every app gets the same tile, with its own logo on it.
+
+app-icons [--force]    makes what is new or has changed, prints how many
+
+The logos come from the apps installed here, in the best size there is. Icons that already are a tile keep
+their colors and only get the common shape. rice/icons has our own ones for terminal, settings and the like.
+A picture in ~/.config/rice/icons/own named like the icon (firefox.png or .svg) wins over all of it.
+
+Makes the icon theme RiceApps for other apps and ~/.local/state/rice/icons.json for the shell. No root needed.
+Setting iconStyle: auto (light or dark, like the mode), light, dark, tinted (theme colors), original (off).
+"""
+import configparser
+import fcntl
+import hashlib
+import json
+import math
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+VERSION = hashlib.sha1(Path(__file__).read_bytes()).hexdigest()  # after a change here all icons are made again
+HOME = Path.home()
+OURS = Path(__file__).resolve().parents[2] / "rice/icons"
+OWN = HOME / ".config/rice/icons/own"
+STATE = HOME / ".local/state/rice"
+THEME = HOME / ".local/share/icons/RiceApps"
+STEAM = HOME / ".local/share/Steam/appcache/librarycache"
+SIZE, TILE = 256, 240  # the rest is room for the shadow
+WORK = TILE * 2
+SMALL = 96  # below this a source looks blurred
+DAYS = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
+ALWAYS = {"application-x-executable", "preferences-system", "utilities-terminal"}  # the shell shows these itself
+FEW = 64  # pictures are looked at in this size
+STOPS = 9  # colors from top to bottom of a round logo
+
+
+def read(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def data_dirs():
+    dirs = [os.environ.get("XDG_DATA_HOME") or HOME / ".local/share", *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"),
+            HOME / ".local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share"]
+    return list(dict.fromkeys(Path(d) for d in dirs if str(d)))
+
+
+def wanted():
+    """the Icon= of every app"""
+    names, seen = set(), set()
+    for folder in data_dirs():
+        for file in sorted((folder / "applications").rglob("*.desktop")):
+            key = str(file.relative_to(folder / "applications"))
+            if key in seen:
+                continue
+            seen.add(key)
+            entry = configparser.RawConfigParser(strict=False, interpolation=None)
+            try:
+                entry.read_string(file.read_text(errors="replace"))
+                icon = entry.get("Desktop Entry", "Icon", fallback="").strip()
+            except (OSError, configparser.Error):
+                continue
+            if icon.startswith("/") or icon and "/" not in icon:
+                names.add(icon)
+    return names
+
+
+def pixels(path):
+    """the shorter side, 512 for vectors, 0 if it is no picture we can use"""
+    if path.suffix == ".svg":
+        return 512
+    try:
+        with path.open("rb") as f:
+            head = f.read(24)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return min(struct.unpack(">II", head[16:24]))
+        if path.suffix in (".xpm", ".ico", ".jpg", ".jpeg", ".webp"):
+            return 48
+    except OSError:
+        pass
+    return 0
+
+
+def index():
+    """{ name: best file } of what the apps bring along, looked up once instead of for every app"""
+    best = {}
+    for folder in data_dirs():
+        for file in [*(folder / "icons/hicolor").glob("*/apps/*"), *(folder / "pixmaps").glob("*")]:
+            if file.suffix not in (".svg", ".png", ".xpm") or "symbolic" in file.name:
+                continue
+            size = pixels(file)
+            if size > best.get(file.stem, (0, None))[0]:
+                best[file.stem] = (size, file)
+    return best
+
+
+def steam_art(name):
+    """Many games only bring 32 pixels, their cover is sharp."""
+    app = name.removeprefix("steam_icon_")
+    if app == name or not app.isdigit():
+        return None
+    return next((p for pattern in (f"{app}/library_600x900*.jpg", f"{app}/*/library_600x900*.jpg", f"{app}/*/library_capsule*.jpg", f"{app}_library_600x900.jpg") for p in sorted(STEAM.glob(pattern))), None)
+
+
+def find(name, ours, best, dark):
+    """(file, kind)"""
+    for ending in (".svg", ".png"):
+        if "/" not in name and (OWN / (name + ending)).is_file():
+            return OWN / (name + ending), "app"
+    if name in ours:
+        night = OURS / (ours[name] + "-dark.svg")
+        return night if dark and night.exists() else OURS / (ours[name] + ".svg"), "ours"
+    if name.startswith("/"):
+        size, file = pixels(Path(name)), Path(name)
+        # the same app often has a better one in the usual place
+        if size < SMALL and best.get(file.stem, (0, None))[0] > size:
+            size, file = best[file.stem]
+    else:
+        # some write the ending too
+        size, file = best.get(name) or best.get(name.removesuffix(".png").removesuffix(".svg")) or (0, None)
+    if size < SMALL:
+        if art := steam_art(name):
+            return art, "cover"
+        for folder in data_dirs():
+            stem = Path(name).stem if name.startswith("/") else name.removesuffix(".png").removesuffix(".svg")
+            paper = folder / "icons/Papirus/64x64/apps" / stem
+            if (paper := paper.with_name(paper.name + ".svg")).is_file():
+                return paper, "app"
+    return (file, "app" if size >= 48 else "tiny") if size else (None, "")
+
+
+# ---- pictures ----
+def magick(*args, data=None):
+    r = subprocess.run(["magick", *map(str, args)], input=data, capture_output=True, timeout=60)
+    if r.returncode:
+        raise ValueError(r.stderr.decode(errors="replace").strip()[:200])
+    return r.stdout
+
+
+def today():
+    return time.strftime("%d").lstrip("0"), DAYS[time.localtime().tm_wday]
+
+
+def load(file):
+    """PNG in working size, cut to what is visible. A soft shadow does not count."""
+    if file.suffix == ".svg":
+        body = file.read_bytes()
+        if file.parent == OURS:  # the calendar shows the date
+            for mark, value in zip((b"@DAY@", b"@WEEKDAY@"), today()):
+                body = body.replace(mark, value.encode())
+        r = subprocess.run(["rsvg-convert", "-a", "-w", str(WORK), "-h", str(WORK)], input=body, capture_output=True, timeout=60)
+        if r.returncode:
+            raise ValueError(r.stderr.decode(errors="replace").strip()[:200])
+        source, data = "png:-", r.stdout
+    else:
+        source, data = f"{file}[0]", None
+    png = magick(source, "-colorspace", "sRGB", "-alpha", "set", "-depth", 8, "png32:-", data=data)
+    box = magick("png:-", "-alpha", "extract", "-threshold", "50%", "-bordercolor", "black", "-border", 1, "-format", "%@", "info:", data=png).decode()
+    if box.startswith("0x0"):
+        raise ValueError("nothing in it")
+    # one frame of nothing was put around it, else a full square has no edge to find
+    size, x, y = box.split("+")
+    box = f"{size}+{int(x) - 1}+{int(y) - 1}"
+    return magick("png:-", "-crop", box, "+repage", "-filter", "Lanczos", "-resize", f"{WORK}x{WORK}", "png32:-", data=png), box
+
+
+def filled(solid):
+    """without the holes: all that is not reached from outside"""
+    out, todo = [[True] * FEW for _ in solid], [(x, y) for i in range(FEW) for x, y in ((i, 0), (i, FEW - 1), (0, i), (FEW - 1, i))]
+    while todo:
+        x, y = todo.pop()
+        if 0 <= x < FEW and 0 <= y < FEW and out[y][x] and not solid[y][x]:
+            out[y][x] = False
+            todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    return out
+
+
+def mix(a, b, part):
+    return tuple(x + (y - x) * part for x, y in zip(a, b))
+
+
+def look_at(png, box):
+    """what kind of picture it is: a tile, a disc or bubble in its own color, or a free logo"""
+    raw = magick("png:-", "-filter", "Box", "-resize", f"{FEW}x{FEW}!", "-depth", 8, "rgba:-", data=png)
+    at = lambda x, y: raw[4 * (y * FEW + x):4 * (y * FEW + x) + 4]
+    w, h = map(int, box.split("+")[0].split("x"))
+    solid = [[at(x, y)[3] > 200 for x in range(FEW)] for y in range(FEW)]
+    cover = sum(map(sum, solid)) / FEW ** 2
+    middle = (FEW - 1) / 2
+    out = {"cover": cover, "kind": "free"}
+
+    # the color near the upper and the lower edge, so the tile can go on where the picture ends
+    def edge(rows):
+        found = [at(x, y)[:3] for y in rows for x in range(FEW * 3 // 8, FEW * 5 // 8) if solid[y][x]]
+        return tuple(sorted(c[i] for c in found)[len(found) // 2] for i in range(3)) if found else (128, 128, 128)
+    top, bottom = edge(range(3, 6)), edge(range(FEW - 6, FEW - 3))
+    out["top"], out["bottom"] = top, bottom
+
+    if 0.93 < w / h < 1.07:
+        disc = [[math.hypot(x - middle, y - middle) <= FEW / 2 for x in range(FEW)] for y in range(FEW)]
+        full = filled(solid)  # Spotify cuts its lines out of the disc
+        same = sum(a == b for s, d in zip(full, disc) for a, b in zip(s, d)) / FEW ** 2
+        sides = sum(solid[y][x] for i in range(FEW // 4, FEW * 3 // 4) for x, y in ((1, i), (FEW - 2, i), (i, 1), (i, FEW - 2))) / (FEW * 2)
+        around = [(round(middle + math.sin(a) * FEW * 0.45), round(middle - math.cos(a) * FEW * 0.45)) for a in (i * math.tau / 48 for i in range(48))]
+        rim = [(y, at(x, y)[:3]) for x, y in around if solid[y][x]]
+        if same > 0.965:
+            # what the colors do from top to bottom: one color, two, or several like Steam
+            def ramp(y):
+                near = [c for v, c in rim if abs(v - y) <= FEW / 9] or [mix(top, bottom, y / FEW)]
+                return tuple(sorted(c[i] for c in near)[len(near) // 2] for i in range(3))
+            stops = [ramp((i + 0.5) * FEW / STOPS) for i in range(STOPS)]
+            # another color right inside the edge is a ring, that stays round like osu!
+            ring = sorted(math.dist(at(x, y)[:3], at(round(middle + (x - middle) * 0.9), round(middle + (y - middle) * 0.9))[:3]) for x, y in around)
+            for ground in ([mix(top, bottom, (i + 0.5) / STOPS) for i in range(STOPS)], stops):
+                off = sorted(math.dist(ground[min(STOPS - 1, y * STOPS // FEW)], at(x, y)[:3]) for x, y in around)
+                # the middle one, as a logo may touch the edge
+                # nine colors fit nearly anything, so look closer there: no pie of colors like Chromium
+                if off[24] < 14 and sum(off) / 48 < 40 and ring[24] < 30 and (ground is not stops or off[38] < 20):
+                    out["kind"] = "disc"
+                    out["holes"] = cover < sum(map(sum, full)) / FEW ** 2 - 0.02
+                    break
+        elif same > 0.86 and rim:
+            # nearly round and in one strong color, like the speech bubble of Vesktop: the color fills the tile
+            color = tuple(sorted(c[i] for _, c in rim)[len(rim) // 2] for i in range(3))
+            flat = lambda found: sum(math.dist(color, c) < 14 for c in found)
+            inside = [at(x, y)[:3] for y in range(FEW) for x in range(FEW) if solid[y][x]]
+            if max(color) - min(color) > 90 and flat(c for _, c in rim) > len(rim) * 0.55 and flat(inside) > len(inside) * 0.35:
+                out["kind"] = "bubble"
+                out["top"] = out["bottom"] = top = bottom = color
+        # also one with very round corners, like Antigravity
+        if out["kind"] == "free" and cover > 0.88 and sides > 0.97:
+            out["kind"] = "tile"
+    out["white"] = min(*top, *bottom) > 215
+    # how much of the logo would be lost on a white and on a dark tile
+    seen = [p for y in range(FEW) for x in range(FEW) if solid[y][x] for p in (at(x, y),)]
+    light = [(0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]) / 255 for p in seen] or [0.5]
+    out["pale"] = sum(v > 0.8 for v in light) / len(light)
+    out["dark"] = sum(v < 0.16 for v in light) / len(light)
+    out["colors"] = sum(max(p[:3]) - min(p[:3]) for p in seen) / 255 / max(1, len(seen))
+    out["bright"] = sum(light) / len(light)
+    # for the tinted look: how light it is, and if the drawing is darker than the tile it is on
+    light.sort()
+    out["range"] = light[len(light) // 25], light[-1 - len(light) // 25]
+    out["ground"] = level = sum(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] for c in (top, bottom)) / 510
+    out["inked"] = light[len(light) // 2] > 0.85 or sum(v < level - 0.15 for v in light) > sum(v > level + 0.15 for v in light)
+    if out["inked"]:
+        out["ground"] = light[len(light) // 2]
+    return out
+
+
+def spread(png, size, extra):
+    """a disc as a full tile: past its rim every spot takes the color the rim has in that direction, so whatever
+    reaches the rim, like the arm of Steam, goes on to the edge"""
+    raw = magick("png:-", "-resize", f"{size}x{size}!", *extra, "-depth", 8, "rgba:-", data=png)
+    skip, middle, rim = (size - WORK) // 2, (size - 1) / 2, size / 2 * 0.95
+    out = bytearray()
+    for y in range(skip, skip + WORK):
+        line = bytearray(raw[4 * (y * size + skip):4 * (y * size + skip + WORK)])
+        for i in range(WORK):
+            dx, dy = i + skip - middle, y - middle
+            far = math.hypot(dx, dy)
+            if far > rim:
+                p = 4 * (round(middle + dy * rim / far) * size + round(middle + dx * rim / far))
+                line[4 * i:4 * i + 4] = raw[p:p + 4]
+        out += line
+    return magick("-size", f"{WORK}x{WORK}", "-depth", 8, "rgba:-", "png32:-", data=bytes(out))
+
+
+def css(color):
+    return "#%02x%02x%02x" % tuple(round(c) for c in color)
+
+
+def squircle(size, inset=0.0):
+    """the shape of all tiles, a superellipse"""
+    r, points = size / 2 - inset, []
+    for i in range(240):
+        a = i * math.tau / 240
+        c, s = math.cos(a), math.sin(a)
+        points.append(f"{size / 2 + r * math.copysign(abs(c) ** 0.4, c):.2f} {size / 2 + r * math.copysign(abs(s) ** 0.4, s):.2f}")
+    return "M" + "L".join(points) + "z"
+
+
+def vector(body, size):
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">{body}</svg>'
+    return subprocess.run(["rsvg-convert"], input=svg.encode(), capture_output=True, check=True, timeout=60).stdout
+
+
+class Kit:
+    """the parts all tiles share: shape, light on the edge, shadow"""
+    def __init__(self, folder):
+        self.mask, self.shine, self.shadow, self.round = (folder / f"{n}.png" for n in ("mask", "shine", "shadow", "round"))
+        self.round.write_bytes(vector(f'<circle cx="{WORK / 2}" cy="{WORK / 2}" r="{WORK * 0.48}" fill="#fff"/>', WORK))
+        self.mask.write_bytes(vector(f'<path fill="#fff" d="{squircle(WORK)}"/>', WORK))
+        self.shine.write_bytes(vector('<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity=".06"/>'
+            '<stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>'
+            f'<path fill="none" stroke="url(#a)" stroke-width="5" d="{squircle(WORK, 2.5)}"/>', WORK))
+        magick("(", "-size", f"{SIZE}x{SIZE}", "xc:none", ")", "(", self.mask, "-resize", f"{TILE}x{TILE}", "-fill", "black", "-colorize", 100, ")", "-gravity", "center",
+               "-geometry", "+0+3", "-composite", "-channel", "A", "-blur", "0x3", "-evaluate", "multiply", 0.38, "+channel", self.shadow)
+
+
+PLATES = {"light": ("#ffffff", "#e7eaf1"), "dark": ("#3a3e49", "#1b1d23")}
+
+
+def draw(file, kind, style, colors, kit, target):
+    if kind != "cover":
+        png, box = load(file)
+    if kind == "cover":
+        # square out of the tall cover, a bit above the middle
+        png = magick("png:-", "-gravity", "center", "-crop", f"{WORK}x{WORK}+0-40", "+repage", "png32:-", data=magick(f"{file}[0]", "-resize", f"{WORK}x", "png32:-"))
+        seen = {"kind": "tile", "top": (30, 30, 36), "bottom": (30, 30, 36), "bright": 0.3, "pale": 0, "dark": 0, "cover": 1, "ground": 0, "inked": False}
+    else:
+        seen = look_at(png, box)
+    if kind == "ours":
+        seen["kind"] = "tile"
+    if kind == "tiny" and seen["kind"] != "free":
+        seen["kind"] = "free"  # not blown up to the full tile
+    tinted = style == "tinted"
+    blood = style == "blood"
+    night = []
+    if seen["kind"] == "free":
+        side = 0.7 if seen["cover"] < 0.62 else 0.66
+        if kind == "tiny":
+            side = 0.5
+        plate = "dark" if style != "light" else "light"
+        if not (tinted or blood) and plate == "light" and seen["pale"] > 0.5:
+            plate = "dark"
+        elif not (tinted or blood) and plate == "dark" and seen["dark"] > 0.3:
+            # black would be lost: a plain black logo becomes white, others get a thin light line around them
+            if seen["pale"] < 0.05 and seen["colors"] < 0.08:
+                night = ["-channel", "RGB", "-negate", "+channel"]
+            else:
+                night = ["-bordercolor", "none", "-border", 6, "(", "+clone", "-channel", "A", "-morphology", "Dilate", "Disk:4.5", "+channel", "-fill", "#e9ecf2", "-colorize", 100, ")",
+                         "+swap", "-compose", "over", "-composite"]
+        top, bottom = PLATES[plate]
+    else:
+        # a little over the edge, so no old border stays
+        side = 1.0 if kind in ("ours", "cover") else 1.1 if seen["kind"] == "disc" else 0.86 if seen["kind"] == "bubble" else 1.03
+        top, bottom = css(seen["top"]), css(seen["bottom"])
+        if style == "dark" and kind == "app" and seen.get("white"):
+            # a white tile turns dark, turning the hue back keeps the colors of the logo
+            night = ["-channel", "RGB", "-negate", "-modulate", "100,100,0", "+level", "11%,100%", "+channel"]
+            top = bottom = "#1c1c1c"
+    inside = round(WORK * side)
+    if seen["kind"] == "disc":
+        png = spread(png, inside, ["(", kit.round, "-resize", f"{inside}x{inside}!", "-fill", "#15181d" if seen["ground"] > 0.35 else "white", "-colorize", 100, ")", "-compose", "dstover", "-composite"] if seen["holes"] else [])
+        inside = WORK
+    logo = ["png:-", "-resize", f"{inside}x{inside}", *night]
+    plain = []
+    if blood:
+        # 1) Prefer our bespoke hand-crafted Blood SVG icon (check target name AND source file stem for path-based icons).
+        blood_dir = HOME / ".config/rice/blood-icons"
+        custom = None
+        for cand in (target.stem, file.stem, file.stem.lower()):
+            p = blood_dir / f"{cand}.svg"
+            if p.is_file():
+                custom = p
+                break
+        if custom is not None:
+            out = target.with_suffix(".new")
+            subprocess.run(["rsvg-convert", "-w", str(SIZE), "-h", str(SIZE), str(custom), "-o", str(out)], check=True)
+            out.replace(target)
+            return
+        # 2) Fallback for un-crafted apps (e.g. Steam games): high-visibility paper-white monochrome on #121110 + bold red crop ticks.
+        paint = ["-size", "1x256", "gradient:#121110-#f2f0eb"]
+        if seen["kind"] == "free":
+            low, high = seen["range"]
+            logo += ["(", "+clone", "-alpha", "off", "-colorspace", "Gray", "-level", f"{max(0, min(low, high - 0.35)) * 100:.0f}%,{max(high, 0.1) * 100:.0f}%", *(["-negate"] if seen["dark"] > 0.6 else []),
+                     "+level", "28%,100%", "-colorspace", "sRGB", ")", "+swap", "-compose", "CopyOpacity", "-composite"]
+        else:
+            ground = 1 - seen["ground"] if seen["inked"] else seen["ground"]
+            plain = ["-colorspace", "Gray", *(["-negate"] if seen["inked"] else []), "-level", f"{ground * 80:.0f}%,100%", "-auto-level", "-colorspace", "sRGB"]
+        plain += ["(", *paint, "-colorspace", "sRGB", ")", "-clut"]
+        out = target.with_suffix(".new")
+        t = 32
+        m = 6
+        border = [
+            "-fill", "none", "-stroke", "#3a3533", "-strokewidth", "5",
+            "-draw", f"rectangle {m},{m} {WORK - m},{WORK - m}",
+            "-stroke", "#dc1f3a", "-strokewidth", "8",
+            "-draw", f"line {m},{m} {m + t},{m} line {m},{m} {m},{m + t} line {WORK - m},{WORK - m} {WORK - m - t},{WORK - m} line {WORK - m},{WORK - m} {WORK - m},{WORK - m - t}",
+        ]
+        magick(
+            "-size", f"{WORK}x{WORK}", "xc:#121110",
+            "(", *logo, ")", "-gravity", "center", "-compose", "over", "-composite",
+            "-alpha", "off", *plain, *border,
+            "-filter", "Lanczos", "-resize", f"{SIZE}x{SIZE}",
+            "-strip", "-depth", 8, f"png32:{out}", data=png,
+        )
+        out.replace(target)
+        return
+    if tinted:
+        # dark parts take the color of the plate, light parts the color of the theme
+        ends = colors.get("high", "#2a2d36"), colors.get("primary", "#a9c7ff")
+        paint = ["-size", "1x256", f"gradient:{ends[0]}-{ends[1]}"]
+        if seen["kind"] == "free":
+            low, high = seen["range"]
+            logo += ["(", "+clone", "-alpha", "off", "-colorspace", "Gray", "-level", f"{max(0, min(low, high - 0.35)) * 100:.0f}%,{max(high, 0.1) * 100:.0f}%", *(["-negate"] if seen["dark"] > 0.6 else []),
+                     "+level", "30%,100%", "-colorspace", "sRGB", ")", "+swap", "-compose", "CopyOpacity", "-composite"]
+            top = bottom = "black"
+        else:
+            ground = 1 - seen["ground"] if seen["inked"] else seen["ground"]
+            plain = ["-colorspace", "Gray", *(["-negate"] if seen["inked"] else []), "-level", f"{ground * 85:.0f}%,100%", "-auto-level", "-colorspace", "sRGB"]
+        plain += ["(", *paint, "-colorspace", "sRGB", ")", "-clut"]
+    out = target.with_suffix(".new")
+    ground = ["-size", f"{WORK}x{WORK}", f"gradient:{top}-{bottom}"]
+    # the light on the edge belongs to our own tiles, around a logo in its own color it is a gray line
+    shine = [] if seen["kind"] in ("disc", "bubble") or seen["kind"] == "tile" and kind == "app" else [kit.shine, "-compose", "atop", "-composite"]
+    magick(*ground, "(", *logo, ")", "-gravity", "center", "-compose", "over", "-composite", "-alpha", "off", *plain,
+           kit.mask, "-alpha", "off", "-compose", "CopyOpacity", "-composite", "-alpha", "on",
+           *shine, "-filter", "Lanczos", "-resize", f"{TILE}x{TILE}", "-background", "none", "-gravity", "center", "-compose", "over", "-extent", f"{SIZE}x{SIZE}",
+           kit.shadow, "-compose", "dstover", "-composite", "-strip", "-depth", 8, f"png32:{out}", data=png)
+    out.replace(target)
+
+
+# ---- all together ----
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(value, indent=1, sort_keys=True)
+    if not path.exists() or path.read_text() != text:
+        new = path.with_suffix(".new")
+        new.write_text(text)
+        new.replace(path)
+
+
+def main():
+    STATE.mkdir(parents=True, exist_ok=True)
+    lock = (STATE / "icons.lock").open("w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    settings = read(HOME / ".config/rice/settings.json")
+    style = settings.get("iconStyle", "auto")
+    colors = read(STATE / "colors.json")
+    had = (THEME / "index.theme").exists()
+    if style == "auto":
+        style = "dark" if dark_mode(settings) else "light"
+    if style not in ("light", "dark", "tinted", "blood") or not (shutil.which("magick") and shutil.which("rsvg-convert")):
+        shutil.rmtree(THEME, ignore_errors=True)
+        write(STATE / "icons.json", {})
+        if had:
+            tell()
+        return print(0)
+    apps = THEME / "256x256/apps"
+    apps.mkdir(parents=True, exist_ok=True)
+    cache_file = THEME / "made.json"
+    made = {} if "--force" in sys.argv else read(cache_file)
+    ours = {name: icon for icon, names in read(OURS / "names.json").items() for name in names}
+    best = index()
+
+    jobs, now, shown = {}, {}, {}
+    for name in sorted(wanted() | ALWAYS):
+        file, kind = find(name, ours, best, style == "dark")
+        if not file:
+            continue
+        stat = file.stat()
+        target = apps / ((name if "/" not in name else "path-" + hashlib.sha1(name.encode()).hexdigest()[:12]) + ".png")
+        blood_mtime = 0
+        if style == "blood":
+            bdir = HOME / ".config/rice/blood-icons"
+            for cand in (target.stem, file.stem, file.stem.lower()):
+                p = bdir / f"{cand}.svg"
+                if p.is_file():
+                    blood_mtime = p.stat().st_mtime_ns
+                    break
+        key = hashlib.sha1(json.dumps([VERSION, str(file), stat.st_mtime_ns, stat.st_size, kind, style, today() if file.stem.startswith("calendar") and kind == "ours" else 0, [colors.get("high"), colors.get("primary")] if style == "tinted" else blood_mtime]).encode()).hexdigest()[:12]
+        shown[name], now[target.name] = f"file://{target}?{key}", key
+        if made.get(target.name) != key or not target.exists():
+            jobs.setdefault((file, kind), []).append(target)
+
+    changed = bool(jobs)
+    if jobs:
+        parts = THEME / ".parts"
+        parts.mkdir(exist_ok=True)
+        kit = Kit(parts)
+
+        def work(job):
+            (file, kind), targets = job
+            try:
+                draw(file, kind, style, colors, kit, targets[0])
+                for other in targets[1:]:
+                    shutil.copyfile(targets[0], other)
+                return []
+            except (ValueError, OSError, subprocess.SubprocessError) as e:
+                print(f"{file}: {e}", file=sys.stderr)
+                return targets
+        with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
+            bad = {t.name for targets in pool.map(work, jobs.items()) for t in targets}
+        # these keep the icon they have
+        for name in bad:
+            now.pop(name, None)
+            (apps / name).unlink(missing_ok=True)
+        shown = {n: u for n, u in shown.items() if u.split("/")[-1].split("?")[0] not in bad}
+        shutil.rmtree(parts, ignore_errors=True)
+    for file in apps.iterdir():
+        if file.name not in now:
+            file.unlink()
+            changed = True
+    (THEME / "index.theme").write_text("[Icon Theme]\nName=RiceApps\nComment=App icons in one look\nHidden=true\nInherits=hicolor\nDirectories=256x256/apps\n\n"
+        f"[256x256/apps]\nContext=Applications\nSize={SIZE}\nMinSize=16\nMaxSize=512\nType=Scalable\n")
+    write(cache_file, now)
+    write(STATE / "icons.json", shown)
+    if changed or not had:
+        tell()
+    print(sum(map(len, jobs.values())))
+
+
+def dark_mode(settings):
+    """a theme may decide this"""
+    try:
+        r = subprocess.run([Path(__file__).with_name("look")], capture_output=True, text=True, timeout=20)
+        return json.loads(r.stdout).get("dark", True) is not False
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return settings.get("dark", True) is not False
+
+
+def tell():
+    """the folder theme inherits these icons, making it again also makes open apps read them"""
+    subprocess.run([Path(__file__).with_name("folder-icons")], stdout=subprocess.DEVNULL, check=False)
+
+
+if __name__ == "__main__":
+    main()

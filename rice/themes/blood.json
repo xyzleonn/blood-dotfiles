@@ -1,0 +1,28 @@
+{
+    "name": "Blood",
+    "hint": "Print-inspired dark theme: near-black ground, blood-red stamps, hairline crop marks, halftone drop wallpaper.",
+    "style": "blood",
+    "wallpaper": "blood.png",
+    "wallpaperTall": "blood-tall.png",
+    "shadow": 0,
+    "maxRound": 0,
+    "colors": {
+        "surface": "#0a0a0a", "raised": "#131211", "high": "#1d1d1d",
+        "text": "#f2f2f2", "muted": "#a2a2a2", "outline": "#262626",
+        "primary": "#dc1f3a", "ink": "#0a0a0a", "secondary": "#a8a195",
+        "tertiary": "#d1bc8c", "error": "#ff4057"
+    },
+    "terminal": {
+        "background": "#0a0a0a", "foreground": "#e3e1dd",
+        "selection-background": "#dc1f3a", "selection-foreground": "#0a0a0a",
+        "regular0": "#0a0a0a", "regular1": "#dc1f3a", "regular2": "#8a9a6c", "regular3": "#d1bc8c",
+        "regular4": "#a8a195", "regular5": "#c0182f", "regular6": "#8f9fa6", "regular7": "#e3e1dd",
+        "bright0": "#686868", "bright1": "#ff4057", "bright2": "#a6b884", "bright3": "#e2cfa0",
+        "bright4": "#c8c2b7", "bright5": "#f23652", "bright6": "#b2c2c9", "bright7": "#ffffff"
+    },
+    "settings": {
+        "rounding": 0, "gaps": 6, "border": 1, "opacity": 96,
+        "blur": false, "dark": true, "font": "OpenMono Kinky",
+        "barBottom": false, "workspaceStyle": "stamps"
+    }
+}
