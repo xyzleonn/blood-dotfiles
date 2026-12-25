@@ -74,7 +74,7 @@ PanelWindow {
     // In Blood, right-side bar icons use the primary blood-red accent while stateful alerts (muted, dnd, offline, vpn state) reflect their state.
     readonly property color accentIcon: Theme.blood ? Theme.primary : Theme.secondary
     // Some themes have clock and workspaces large on the free desktop, see Desktop.qml and Lanterns.qml
-    readonly property bool free: Theme.style !== "" && !Spaces.covered(name)
+    readonly property bool free: Theme.style !== "" && !Spaces.covered(name) && !(Theme.blood && Dock.shown && Dock.side === "bottom")
     component Island: Rectangle {
         property alias hovered: hover.hovered
         property bool show: true

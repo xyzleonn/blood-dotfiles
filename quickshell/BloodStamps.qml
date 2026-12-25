@@ -8,7 +8,8 @@ PanelWindow {
     id: win
     required property var modelData
     screen: modelData
-    visible: !Spaces.covered(modelData.name)
+    readonly property bool dockAtBottom: Dock.shown && Dock.side === "bottom"
+    visible: !Spaces.covered(modelData.name) && !dockAtBottom
     anchors.bottom: true
     margins.bottom: 24
     implicitWidth: Math.max(260, row.implicitWidth + 32)
