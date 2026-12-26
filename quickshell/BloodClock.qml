@@ -1,37 +1,31 @@
 import Quickshell
 import QtQuick
 
-// Time and date of the blood theme on the wallpaper, print aesthetic:
-// crisp monospace clock, blood drop mark, hairline rule, uppercase date.
+// Minimal reworked Blood wallpaper clock — automatically hidden when a Clock or Chrono widget is placed on this screen.
 Item {
     id: root
     property string screenName
-    readonly property real f: Math.min(1.4, (parent?.parent?.width ?? 1920) / 1500)
-    implicitWidth: Math.round(520 * f)
+    readonly property real f: Math.min(1.25, (parent?.parent?.width ?? 1920) / 1550)
+    implicitWidth: Math.round(460 * f)
     implicitHeight: column.implicitHeight
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Column {
         id: column
         width: parent.width
-        spacing: Math.round(12 * root.f)
+        spacing: Math.round(10 * root.f)
 
-        // Small stamped header row with the Blood drop mark
+        // Subtle stamped tag header
         Row {
             spacing: Math.round(10 * root.f)
-            BloodDrop {
-                size: Math.round(22 * root.f)
-                color: Theme.primary
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            BloodDrop { size: Math.round(18 * root.f); detailed: true; color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
             Rectangle {
-                radius: 0
                 color: Theme.primary
-                width: stampText.implicitWidth + 14
-                height: stampText.implicitHeight + 6
+                width: tagTxt.implicitWidth + 14
+                height: tagTxt.implicitHeight + 5
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
-                    id: stampText
+                    id: tagTxt
                     anchors.centerIn: parent
                     text: "LOCAL TIME"
                     color: Theme.ink
@@ -42,38 +36,37 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.locale("en_GB").toString(clock.date, "ddd").toUpperCase()
                 color: Theme.muted
-                font { family: "OpenMono Kinky"; pixelSize: Math.round(12 * root.f); letterSpacing: 1.2 }
+                font { family: Theme.mono; pixelSize: Math.round(12 * root.f); bold: true; letterSpacing: 1.2 }
             }
         }
 
-        // Large crisp monospace clock
-        Text {
+        // Anton clock with crisp offset deep-crimson halftone shadow
+        Item {
             width: parent.width
-            text: Qt.formatTime(clock.date, Config.s.clock24 ? "HH:mm" : "h:mm")
-            color: Theme.text
-            renderType: Text.CurveRendering
-            font {
-                family: "Anton"
-                pixelSize: Math.round(156 * root.f)
-                weight: Font.Normal
-                letterSpacing: 1
+            height: mainTime.implicitHeight
+            Text {
+                x: Math.round(5 * root.f); y: Math.round(5 * root.f)
+                text: Qt.formatTime(clock.date, Config.s.clock24 ? "HH:mm" : "h:mm")
+                color: "#32080f"
+                font { family: "Anton"; pixelSize: Math.round(142 * root.f) }
+            }
+            Text {
+                id: mainTime
+                text: Qt.formatTime(clock.date, Config.s.clock24 ? "HH:mm" : "h:mm")
+                color: Theme.text
+                font { family: "Anton"; pixelSize: Math.round(142 * root.f) }
             }
         }
 
-        BloodRule { width: parent.width }
+        BloodRule { width: Math.round(360 * root.f) }
 
         Row {
-            width: parent.width
-            spacing: Math.round(16 * root.f)
-            Text {
-                text: "▸"
-                color: Theme.primary
-                font { family: Theme.mono; pixelSize: Math.round(15 * root.f); bold: true }
-            }
+            spacing: Math.round(10 * root.f)
+            Text { text: "▸"; color: Theme.primary; font { family: Theme.mono; pixelSize: Math.round(14 * root.f); bold: true } }
             Text {
                 text: Qt.locale("en_GB").toString(clock.date, "dddd, d MMMM yyyy").toUpperCase()
                 color: Theme.muted
-                font { family: "OpenMono Kinky"; pixelSize: Math.round(14 * root.f); letterSpacing: 1.6 }
+                font { family: Theme.mono; pixelSize: Math.round(13 * root.f); bold: true; letterSpacing: 1.4 }
             }
         }
     }

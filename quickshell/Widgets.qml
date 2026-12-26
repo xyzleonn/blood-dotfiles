@@ -33,8 +33,8 @@ Singleton {
     readonly property var all: raw().filter(w => w && typeof w.id === "string" && kinds[w.kind])
 
     function ids(screen) { return all.filter(w => w.screen === screen).map(w => w.id); }
-    // some themes have a big clock, but not next to an own one
-    function bigClock(screen) { return Theme.style !== "" && !all.some(w => w.screen === screen && w.kind === "clock"); }
+    // some themes have a big clock, but not next to an own one (or Chrono widget)
+    function bigClock(screen) { return Theme.style !== "" && !all.some(w => w.screen === screen && (w.kind === "clock" || w.kind === "bloodclock")); }
     function get(id) { return all.find(w => w.id === id) ?? null; }
     function part(v) { return typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(1, v)) : 0; }
     // The raw list is changed, so entries this version does not know stay in the file.
