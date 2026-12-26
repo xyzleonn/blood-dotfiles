@@ -37,11 +37,17 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
 12 animated Blood desktop widgets in a cohesive Bayer-dithered medical & print aesthetic — **01–06** for live performance telemetry (`Stats.qml`) and **07–12** for clock, calendar, weather, music, tasks, and quick controls.
 
 <p align="center">
-  <img src="assets/widgets-showcase.png" alt="Blood performance monitor widgets (01–06): VeinFlow, Cardiac, Blood Bank, ECG Scope, Pressure, Drip Pump" width="100%" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/widgets-showcase.png">
+    <img src="assets/widgets-showcase.webp" alt="Blood performance monitor widgets (01–06): VeinFlow, Cardiac, Blood Bank, ECG Scope, Pressure, Drip Pump" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
-  <img src="assets/lifestyle-widgets-showcase.png" alt="Blood lifestyle widgets V2 (07–12): Chrono, Calendar, Atmosphere, Vinyl, Checklist, Switches" width="100%" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/lifestyle-widgets-showcase.png">
+    <img src="assets/lifestyle-widgets-showcase.webp" alt="Blood lifestyle widgets V2 (07–12): Chrono, Calendar, Atmosphere, Vinyl, Checklist, Switches" width="100%" />
+  </picture>
 </p>
 
 V2 is active by default for `07–12`; the original V1 implementations are kept archived in `quickshell/widgets/v1/`.
