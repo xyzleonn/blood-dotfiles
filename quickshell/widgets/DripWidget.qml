@@ -119,7 +119,7 @@ Item {
                 c.rect(0, 0, width, poolY);
                 c.clip();
                 const t = root.dropPhase / 0.78;
-                const dy = cy + 36 + (t * t) * (poolY - (cy + 36));
+                const dy = cy + 44 + (t * t) * (poolY - (cy + 44)); // drop tip starts at the nozzle end, cy + 28
                 // Motion trail tick
                 c.fillStyle = "#5c0c18";
                 c.fillRect(dx - 1, Math.max(cy + 30, dy - 28), 2, 16);
