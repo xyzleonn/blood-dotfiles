@@ -18,6 +18,16 @@
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
+### <img src="assets/h-preview.png" alt="PREVIEW" height="44" />
+
+<p align="center">
+  <img src="assets/desktop-preview.jpg" alt="Blood desktop running live on Hyprland + Quickshell with the Bayer-dithered 4K wallpaper, BloodDrop top bar, LOCAL TIME card, VeinFlow, Cardiac, Drip Pump widgets, and stamped workspaces" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/divider.svg" width="100%" alt="" />
+</p>
+
 ### <img src="assets/h-icons.png" alt="ICONS" height="44" />
 
 106 bespoke geometric vector icons (`65` custom glyphs + `41` aliases) on elevated `#121110` tiles with `#3a3533` hairline borders, `#dc1f3a` corner crop ticks, and subtle halftone dots — crisp at every dock and bar size.
