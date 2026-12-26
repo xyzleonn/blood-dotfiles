@@ -96,5 +96,23 @@ fi
 # Lock screen and screen-off times
 command -v jq >/dev/null && "$HOME/.config/hypr/scripts/apply-idle" || echo "▸ jq is missing: install the packages, then run this again."
 
+# Install Blood Notes (CLI + Qt GUI) automatically
+BLOOD_NOTES_REPO="https://github.com/xyzleonn/blood-notes.git"
+BLOOD_NOTES_DIR="$HOME/.local/share/blood-notes"
+if command -v git >/dev/null; then
+    echo "▸ Installing Blood Notes..."
+    if [[ -d "$BLOOD_NOTES_DIR/.git" ]]; then
+        git -C "$BLOOD_NOTES_DIR" pull --ff-only || echo "▸ Blood Notes update skipped (pull failed)."
+    else
+        rm -rf "$BLOOD_NOTES_DIR"
+        git clone --depth 1 "$BLOOD_NOTES_REPO" "$BLOOD_NOTES_DIR" || echo "▸ Blood Notes clone skipped."
+    fi
+    if [[ -x "$BLOOD_NOTES_DIR/install.sh" ]]; then
+        "$BLOOD_NOTES_DIR/install.sh" || echo "▸ Blood Notes install failed (missing build dependencies? See $BLOOD_NOTES_REPO)."
+    fi
+else
+    echo "▸ git is missing: skipping Blood Notes ($BLOOD_NOTES_REPO)."
+fi
+
 echo "▸ Done. Backups (if any): $BACKUP"
 echo "▸ Restart Quickshell or log back in to see everything."
