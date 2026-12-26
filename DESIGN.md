@@ -1,91 +1,88 @@
-# Designsprache: Blood
+# Design Language: Blood
 
-Abgeleitet aus https://blood-lang.org und `anomalyco/blood` (`site/`), Stand 25.12.2026.
+Derived from https://blood-lang.org and `anomalyco/blood` (`site/`), as of 2026-12-25.
 
-## Kurz gesagt
+## In short
 
-Fast schwarzer Grund, eine einzige Akzentfarbe (Blutrot), Monospace überall, Druck-Optik statt Glanz:
-gestempelte Markierungen, gerasterte Illustrationen, viel Luft. Keine Karten, keine Verläufe als Deko.
+Near-black ground, a single accent color (blood red), monospace everywhere, print aesthetic over gloss:
+stamped marks, halftone illustrations, generous whitespace. No glossy cards, no decorative gradients.
 
-## Farben
+## Colors
 
-| Rolle | Wert |
+| Role | Value |
 |---|---|
-| Grund | `#0a0a0a` |
-| Fläche (Befehlszeile) | `#131211` |
-| Akzent | `#dc1f3a` |
-| Akzent Hover / gedrückt | `#f23652` / `#c0182f` |
-| Warnung im Akzentton | `#ff4057` |
+| Ground | `#0a0a0a` |
+| Surface (command bar) | `#131211` |
+| Accent | `#dc1f3a` |
+| Accent hover / pressed | `#f23652` / `#c0182f` |
+| Warning in accent tone | `#ff4057` |
 | Text | `#ffffff` |
-| Überschrift | `#f2f2f2` |
-| Text zweitrangig | `#a2a2a2` (schmal: `#8a8a8a`) |
-| Text leise | `#686868` |
-| Trennlinie | `#262626` / `#1d1d1d` |
-| Papier / Tinte der Illustrationen | `#edece7` / `#0c0c0c` |
+| Heading | `#f2f2f2` |
+| Secondary text | `#a2a2a2` (narrow: `#8a8a8a`) |
+| Muted text | `#686868` |
+| Hairline divider | `#262626` / `#1d1d1d` |
+| Illustration paper / ink | `#edece7` / `#0c0c0c` |
 
-Syntaxfarben: Schlüsselwort `#dc1f3a`, Typ `#a8a195`, String und Zahl `#d1bc8c`,
-Satzzeichen und Kommentar `#686868` (Kommentar kursiv), Code `#e3e1dd`.
+Syntax colors: keyword `#dc1f3a`, type `#a8a195`, string & number `#d1bc8c`,
+punctuation & comment `#686868` (comment italic), code `#e3e1dd`.
 
-## Schrift
+## Typography
 
-| Rolle | Schrift | Details |
+| Role | Font | Details |
 |---|---|---|
-| Text und UI | OpenMono Kinky (Anomaly, auf Iosevka-Basis) | 15–16 px, Zeilenhöhe 1.65 |
-| Abschnittstitel | OpenMono Cond 500 | GROSS, 1.3×, Laufweite .04em |
-| Wortmarke | Anton | rot, neben dem Tropfen |
+| Body & UI | OpenMono Kinky (Anomaly, Iosevka-based) | 15–16 px, line-height 1.65 |
+| Section titles | OpenMono Cond 500 | UPPERCASE, 1.3×, tracking `.04em` |
+| Wordmark | Anton | red, beside the drop |
 
-Fallback: `Open Mono, IBM Plex Mono, monospace`. Beide Familien stehen unter der SIL OFL.
-Dateien: `site/vendor/landing-base/public/fonts/`.
+Fallback: `Open Mono, IBM Plex Mono, monospace`. Both families are licensed under SIL OFL.
+Files: `site/vendor/landing-base/public/fonts/` (bundled locally in `fonts/blood/`).
 
-## Markenzeichen
+## Signature Marks
 
-**Stempel-Markierung.** Rotes Rechteck (Radius 2 px) mit unruhigem Rand, darauf Text
-`#0a0a0a`, fett, GROSS, Laufweite .04em. Der Rand entsteht im SVG-Filter:
-`feTurbulence fractalNoise, baseFrequency .055 .085, 2 Oktaven` plus
-`feDisplacementMap scale 3.4`. Vier Seeds (7, 19, 31, 43), damit sich Stempel nicht gleichen.
+**Stamp mark.** Red rectangle (2 px radius in print, `0px` sharp in dotfiles) with a rough displaced edge, dark text `#0a0a0a`, bold, UPPERCASE, tracking `.04em`. Edge produced via SVG filter:
+`feTurbulence fractalNoise, baseFrequency .055 .085, 2 octaves` + `feDisplacementMap scale 3.4`. Four seeds (7, 19, 31, 43) so stamps don't repeat identically.
 
-**Wortmarke.** Tropfen und Schriftzug mit demselben Effekt, feiner:
+**Wordmark.** Drop and lettering with the same effect, finer:
 `baseFrequency .025 .0325, scale 1.9, seed 3`.
 
-**Tropfen** (viewBox 0 0 1024 1024):
+**Drop** (viewBox `0 0 1024 1024`):
 `M494.75 307.37a20 20 0 0 1 34.5 0L648.24 509.99a158 158 0 1 1-272.48 0Z`
-App-Icon: Grund `#0e0e0e`, Eckenradius 224.
+App icon: ground `#0e0e0e`, corner radius 224.
 
-**Raster-Illustrationen.** Versetztes Punktraster, die Helligkeit bestimmt die Größe
-quadratischer Tintenpunkte (`site/Halftone.ts`). Motive: Mond, Uhr, Festplatte, Luftschleuse.
+**Halftone illustrations.** Offset dot grid where brightness drives the size of square ink dots (`site/Halftone.ts`). Motifs: moon, clock, disk, airlock.
 
-**Stift-Linien.** Leicht zittrige Verbindungslinien, an den Enden ruhig (`site/Scribble.ts`).
+**Scribble lines.** Slightly jittered connector lines that settle smoothly at the ends (`site/Scribble.ts`).
 
-## Bausteine
+## Components
 
-- **Tabs:** nur Text, GROSS, Abstand 24 px. Inaktiv 45 % Deckkraft, aktiv voll mit roter Strichlinie.
-- **Befehlszeile:** flache Fläche `#131211`, rechts leises `copy`.
-- **Links:** rot, mit `↗`.
-- **Handlungshinweis:** graue Erklärung, dann rotes `▸` und der Hinweis in Weiß.
-- **Zustand:** Wort als Stempel (`BOTH OPEN`), daneben ein Satz in Grau.
-- **Balken:** gerastert, Rot gegen schraffiertes Grau.
-- **Diff:** Zeilen dunkelrot bzw. dunkelgrün hinterlegt.
+- **Tabs:** text only, UPPERCASE, 24 px gap. Inactive 45% opacity, active full with a red underline.
+- **Command bar:** flat `#131211` surface, muted `copy` on the right.
+- **Links:** red, with `↗`.
+- **Action hint:** muted explanation, then red `▸` and white hint text.
+- **Status:** word as a stamp (`BOTH OPEN`), muted sentence beside it.
+- **Bars:** halftone/dithered red against hatched grey.
+- **Diff:** dark red / dark green row backgrounds.
 
 ## Layout
 
-- Abstände: 8, 16, 32, 64, 128 px.
-- Seite maximal 1200 px, Rand `clamp(16px, 4vw, 48px)`.
-- Zwei Spalten: links Titel (260 px), rechts Text.
-- Große Abstände zwischen Abschnitten (72–136 px).
-- Radien klein (2–6 px), so gut wie keine Schatten.
+- Spacing scale: 8, 16, 32, 64, 128 px.
+- Page max width 1200 px, margin `clamp(16px, 4vw, 48px)`.
+- Two columns: title on the left (260 px), copy on the right.
+- Generous section gaps (72–136 px).
+- Small radii (2–6 px; `0px` sharp in `blood-dotfiles`), virtually no shadows.
 
-## Bewegung und Ton
+## Motion & Tone
 
-- Farbwechsel 120–160 ms, Markierungen gleiten 240 ms mit `cubic-bezier(.3,.7,.2,1)`.
-- `prefers-reduced-motion` wird beachtet.
-- Klicks sind kurz und trocken (synthetisiert, `site/Click.ts`), abschaltbar.
+- Color transitions 120–160 ms, highlights slide 240 ms with `cubic-bezier(.3,.7,.2,1)`.
+- Respects `prefers-reduced-motion`.
+- Short, dry synthesized clicks (`site/Click.ts`), muteable.
 
-## Sprache
+## Voice
 
-Kleinschreibung im Fließtext, kurze sachliche Sätze, Zahlen statt Adjektive,
-Warnungen offen ausgesprochen ("early pre-alpha.").
+Lowercase body prose, short factual sentences, numbers over adjectives,
+honest warnings ("early pre-alpha.").
 
-## Nicht übernehmen
+## Do Not Reuse
 
-- Das Anomaly-Logo im Footer gehört der Firma, nicht in eigene Werkzeuge.
-- Die Seite enthält auch ein rosa Zweitthema (`Kawaii.css`). Diese Datei beschreibt nur das rote.
+- The Anomaly footer logo belongs to the company, not to third-party tools.
+- The site also contains a pink alternate theme (`Kawaii.css`). This file covers only the red theme.
