@@ -13,6 +13,7 @@ Singleton {
     property int pets: 0
     readonly property bool wantsGpu: active || (pets > 0 && Config.s.petSource === "gpu")
     property real cpu: 0
+    property bool cpuReady: false
     property real mem: 0
     property real memUsed: 0
     property real memTotal: 0
@@ -33,26 +34,39 @@ Singleton {
     Timer {
         interval: 2000; repeat: true; running: root.active || root.pets > 0; triggeredOnStart: true
         onTriggered: { stat.reload(); meminfo.reload(); up.reload(); }
+        onRunningChanged: if (!running) {
+            root.last = null;
+            root.cpuReady = false;
+            root.cpuPast = [];
+        }
     }
     FileView {
         id: stat; path: "/proc/stat"
         onLoaded: {
             const v = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
             const total = v.slice(0, 8).reduce((a, b) => a + b, 0), idle = v[3] + v[4];
-            if (root.last && total > root.last.total)
-                root.cpu = 1 - (idle - root.last.idle) / (total - root.last.total);
-            if (root.last) root.cpuPast = root.add(root.cpuPast, root.cpu);
+            if (!(root.active || root.pets > 0) || !Number.isFinite(total) || !Number.isFinite(idle))
+                return;
+            if (root.last && total > root.last.total) {
+                const busy = 1 - (idle - root.last.idle) / (total - root.last.total);
+                root.cpu = Math.max(0, Math.min(1, busy));
+                root.cpuReady = true;
+                root.cpuPast = root.add(root.cpuPast, root.cpu);
+            }
             root.last = { total, idle };
         }
     }
     FileView {
         id: meminfo; path: "/proc/meminfo"
         onLoaded: {
-            const kb = k => Number(text().match(new RegExp(k + ":\\s+(\\d+)"))?.[1] ?? 0);
+            const contents = text();
+            const kb = k => Number(contents.match(new RegExp(k + ":\\s+(\\d+)"))?.[1]);
             const total = kb("MemTotal");
-            root.memUsed = (total - kb("MemAvailable")) / 1048576;
+            const available = kb("MemAvailable");
+            if (!(total > 0 && available >= 0 && available <= total)) return;
+            root.memUsed = (total - available) / 1048576;
             root.memTotal = total / 1048576;
-            root.mem = root.memUsed * 1048576 / total;
+            root.mem = (total - available) / total;
             root.memPast = root.add(root.memPast, root.mem);
         }
     }
@@ -66,11 +80,22 @@ Singleton {
     // One that stays, as starting it every time costs far more than the numbers. stdbuf: every line at once.
     Process {
         running: root.wantsGpu
-        command: ["sh", "-c", "command -v nvidia-smi >/dev/null && exec stdbuf -oL nvidia-smi --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw --format=csv,noheader,nounits --loop=2"]
+        command: ["sh", "-c", "command -v nvidia-smi >/dev/null && exec stdbuf -oL nvidia-smi --id=0 --query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw --format=csv,noheader,nounits --loop=2"]
+        onExited: {
+            root.gpu = -1;
+            root.gpuTemp = 0;
+            root.vramUsed = 0;
+            root.vramTotal = 0;
+            root.watts = 0;
+            root.gpuPast = [];
+        }
         stdout: SplitParser {
             onRead: line => {
-                const v = line.trim().split(",").map(Number);
-                root.gpu = v.length === 5 && !isNaN(v[0]) ? v[0] / 100 : -1;
+                if (!root.wantsGpu) return;
+                const fields = line.split(",");
+                if (fields.length !== 5) return;
+                const v = fields.map(field => field.trim() ? Number(field) : NaN);
+                root.gpu = v[0] >= 0 && v[0] <= 100 ? v[0] / 100 : -1;
                 if (root.gpu >= 0) root.gpuPast = root.add(root.gpuPast, root.gpu);
                 root.gpuTemp = v[1] || 0;
                 root.vramUsed = (v[2] || 0) / 1024;

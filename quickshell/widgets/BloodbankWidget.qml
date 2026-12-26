@@ -20,7 +20,7 @@ Item {
         onTriggered: {
             root.wave = (root.wave + 0.18) % (Math.PI * 2);
             ramBag.requestPaint();
-            vramBag.requestPaint();
+            if (vramBag.available) vramBag.requestPaint();
         }
     }
 
@@ -40,10 +40,13 @@ Item {
         id: b
         property string title
         property string btype
+        property bool available
         property real pct
         property string info
         property real seed: 0
         width: 160; height: 184
+        onAvailableChanged: requestPaint()
+        onPctChanged: requestPaint()
         function requestPaint() { cv.requestPaint(); }
         Canvas {
             id: cv
@@ -72,17 +75,18 @@ Item {
                 c.closePath(); c.fill(); c.stroke();
 
                 // Bayer-dithered blood fill with animated wavy meniscus
-                const pct = Math.max(0.03, Math.min(1.0, b.pct));
+                const pct = b.available ? Math.max(0, Math.min(1, b.pct)) : 0;
                 const innerH = bh - 14;
                 const fillTop = by + bh - 7 - innerH * pct;
                 const cell = 3;
-                for (let gy = by + 7; gy < by + bh - 7; gy += cell) {
-                    for (let gx = bx + 7; gx < bx + bw - 7; gx += cell) {
-                        const wv = Math.sin((gx - bx) * 0.14 + root.wave + b.seed) * 2.5;
-                        if (gy < fillTop + wv) continue;
-                        const depth = (gy - (fillTop + wv)) / Math.max(1, innerH * pct);
+                const fillHeight = Math.max(1, innerH * pct);
+                for (let gx = bx + 7; pct > 0 && gx < bx + bw - 7; gx += cell) {
+                    const surface = fillTop + Math.sin((gx - bx) * 0.14 + root.wave + b.seed) * 2.5;
+                    const first = by + 7 + Math.max(0, Math.ceil((surface - by - 7) / cell)) * cell;
+                    for (let gy = first; gy < by + bh - 7; gy += cell) {
+                        const depth = (gy - surface) / fillHeight;
                         const ba = bayer[(gy / cell | 0) % 4][(gx / cell | 0) % 4];
-                        if (gy - (fillTop + wv) < 4) c.fillStyle = "#ff4057";
+                        if (gy - surface < 4) c.fillStyle = "#ff4057";
                         else if (depth < 0.25 + (ba - 0.5) * 0.35) c.fillStyle = "#dc1f3a";
                         else if (depth < 0.65 + (ba - 0.5) * 0.35) c.fillStyle = "#a4162a";
                         else c.fillStyle = "#5c0c18";
@@ -102,7 +106,7 @@ Item {
                 c.fillText(b.title, lx + 44, ly + 18);
                 c.fillStyle = "#5c0c18";
                 c.font = "bold 10px monospace";
-                c.fillText(Math.round(pct * 100) + "%", lx + 44, ly + 29);
+                c.fillText(b.available ? Math.round(pct * 100) + "%" : "N/A", lx + 44, ly + 29);
 
                 // Mini barcode
                 c.fillStyle = "#0a0a0a";
@@ -136,15 +140,17 @@ Item {
         Bag {
             id: ramBag
             title: "RAM"; btype: "A+"
+            available: Stats.memTotal > 0
             pct: Stats.mem
-            info: Stats.memUsed.toFixed(1) + " / " + Stats.memTotal.toFixed(1) + " GB"
+            info: available ? Stats.memUsed.toFixed(1) + " / " + Stats.memTotal.toFixed(1) + " GiB" : "Sampling"
             seed: 0.0
         }
         Bag {
             id: vramBag
             title: "VRAM"; btype: "O-"
-            pct: Stats.vramTotal > 0 ? Stats.vramUsed / Stats.vramTotal : 0
-            info: Stats.vramTotal > 0 ? Stats.vramUsed.toFixed(1) + " / " + Stats.vramTotal.toFixed(1) + " GB" : "N/A"
+            available: Stats.vramTotal > 0
+            pct: available ? Stats.vramUsed / Stats.vramTotal : 0
+            info: available ? Stats.vramUsed.toFixed(1) + " / " + Stats.vramTotal.toFixed(1) + " GiB" : "Unavailable"
             seed: 2.1
         }
     }

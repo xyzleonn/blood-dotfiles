@@ -1,7 +1,7 @@
 import QtQuick
 import qs
 
-// 05 · PRESSURE — vertical Bayer-dithered blood-column sphygmomanometer for system power (W).
+// 05 · PRESSURE — vertical Bayer-dithered blood-column sphygmomanometer for GPU power or CPU load.
 Item {
     id: root
     property var widget
@@ -14,16 +14,14 @@ Item {
     onAwakeChanged: count(awake)
     Component.onDestruction: count(false)
 
-    property real peakW: 0
-    property real minW: 999
-    readonly property real watts: Stats.watts > 0 ? Stats.watts : Stats.cpu * 165
-    readonly property real pct: Math.max(0.04, Math.min(1.0, watts / 300.0))
+    readonly property bool gpuPower: Stats.watts > 0
+    readonly property bool hasReading: gpuPower || Stats.cpuReady
+    readonly property real value: gpuPower ? Stats.watts : Stats.cpu * 100
+    readonly property int scaleMax: gpuPower ? 300 : 100
+    readonly property real pct: hasReading ? Math.min(1, value / scaleMax) : 0
 
-    onWattsChanged: {
-        if (watts > peakW) peakW = watts;
-        if (watts > 0 && watts < minW) minW = watts;
-        tube.requestPaint();
-    }
+    onPctChanged: tube.requestPaint()
+    onScaleMaxChanged: tube.requestPaint()
 
     // Header
     Row {
@@ -33,7 +31,7 @@ Item {
             Text { id: tag; anchors.centerIn: parent; text: "05 · PRESSURE"; color: Theme.ink; font { family: "OpenMono Condensed Medium"; pixelSize: 12; bold: true; letterSpacing: 1.0 } }
         }
         Item { width: Math.max(8, parent.width - tag.implicitWidth - 14 - hdr.implicitWidth); height: 1 }
-        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: "SYS // POWER"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
+        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: root.gpuPower ? "GPU POWER" : "CPU LOAD"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
     }
     Rectangle { y: 28; width: parent.width; height: 1; color: Theme.outline }
 
@@ -58,7 +56,7 @@ Item {
             c.strokeRect(cx - 7, cy + ch - 20, cw + 14, 24);
 
             // Bayer-dithered rising blood column
-            const colH = Math.round((ch - 28) * root.pct);
+            const colH = Math.round((ch - 38) * root.pct);
             const topY = cy + ch - 20 - colH;
             const cell = 3;
             for (let gy = topY; gy < cy + ch - 20; gy += cell) {
@@ -75,14 +73,14 @@ Item {
             // Graduated scale ticks
             c.font = "bold 10px monospace";
             for (let i = 0; i <= 12; i++) {
-                const ty = cy + 12 + i * (ch - 38) / 12;
+                const ty = cy + 18 + i * (ch - 38) / 12;
                 const major = (i % 3 === 0);
                 c.strokeStyle = i < 3 ? "#dc1f3a" : (major ? "#edece7" : "#686868");
                 c.lineWidth = major ? 2 : 1;
                 c.beginPath(); c.moveTo(cx + cw + 4, ty); c.lineTo(cx + cw + (major ? 16 : 9), ty); c.stroke();
                 if (major) {
-                    const val = 300 - (i / 3) * 75;
-                    c.fillStyle = val >= 225 ? "#ff4057" : "#a2a2a2";
+                    const val = root.scaleMax * (1 - i / 12);
+                    c.fillStyle = i <= 3 ? "#ff4057" : "#a2a2a2";
                     c.fillText(String(val), cx + cw + 20, ty + 4);
                 }
             }
@@ -94,15 +92,15 @@ Item {
         x: 132; y: 44; width: root.width - 132; spacing: 8
         Row {
             spacing: 8
-            Text { text: Math.round(root.watts); color: Theme.text; font { family: "Anton"; pixelSize: 50 } }
-            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: "W"; color: Theme.primary; font { family: "OpenMono Condensed Medium"; pixelSize: 20; bold: true } }
+            Text { text: root.hasReading ? Math.round(root.value) : "—"; color: Theme.text; font { family: "Anton"; pixelSize: 50 } }
+            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: root.gpuPower ? "W" : "%"; color: Theme.primary; font { family: "OpenMono Condensed Medium"; pixelSize: 20; bold: true } }
         }
         Text {
-            text: "PEAK " + Math.round(root.peakW) + "W  //  IDLE " + (root.minW < 900 ? Math.round(root.minW) : 0) + "W"
+            text: root.gpuPower ? "NVIDIA REPORTED DRAW" : root.hasReading ? "GPU POWER UNAVAILABLE" : "SAMPLING CPU"
             color: "#d1bc8c"; font { family: Theme.mono; pixelSize: 11; bold: true }
         }
         Rectangle { width: parent.width; height: 1; color: Theme.outline }
-        Text { text: "LOAD INDEX"; color: Theme.muted; font { family: Theme.mono; pixelSize: 10; bold: true; letterSpacing: 1.0 } }
+        Text { text: root.gpuPower ? "SCALE  0–300 W" : "SCALE  0–100%"; color: Theme.muted; font { family: Theme.mono; pixelSize: 10; bold: true; letterSpacing: 1.0 } }
         Row {
             spacing: 4
             Repeater {
@@ -114,7 +112,6 @@ Item {
                 }
             }
         }
-        Text { text: "▸ STATUS  " + (root.watts > 225 ? "ELEVATED" : "NOMINAL"); color: root.watts > 225 ? "#ff4057" : "#edece7"; font { family: Theme.mono; pixelSize: 12; bold: true } }
         Text { visible: Stats.uptime !== ""; text: "▸ UPTIME  " + Stats.uptime; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
     }
     TapHandler { onTapped: UI.toggle("resources") }

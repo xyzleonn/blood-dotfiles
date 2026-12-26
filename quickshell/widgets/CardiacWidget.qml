@@ -14,23 +14,20 @@ Item {
     onAwakeChanged: count(awake)
     Component.onDestruction: count(false)
 
-    readonly property real load: Stats.gpu >= 0 ? Stats.gpu : Stats.cpu
-    readonly property int bpm: Math.round(62 + load * 106)
+    readonly property string source: Stats.gpu >= 0 ? "GPU" : "CPU"
+    readonly property real load: source === "GPU" ? Stats.gpu : Stats.cpuReady ? Stats.cpu : -1
+    readonly property int bpm: load < 0 ? 0 : Math.round(62 + load * 106)
     property real beatPhase: 0
-    property real pulseScale: 1.0
+    readonly property real pulseScale: {
+        const p = beatPhase;
+        if (p < 0.14) return 1 + Math.sin(p / 0.14 * Math.PI) * 0.13;
+        if (p > 0.22 && p < 0.36) return 1 + Math.sin((p - 0.22) / 0.14 * Math.PI) * 0.07;
+        return 1;
+    }
 
-    Timer {
-        interval: 33; repeat: true; running: root.awake
-        onTriggered: {
-            root.beatPhase = (root.beatPhase + (root.bpm / 60.0) * 0.033) % 1.0;
-            // Realistic double-pulse ("lub-dub") scale curve
-            const p = root.beatPhase;
-            let s = 1.0;
-            if (p < 0.14) s = 1.0 + Math.sin(p / 0.14 * Math.PI) * 0.13;
-            else if (p > 0.22 && p < 0.36) s = 1.0 + Math.sin((p - 0.22) / 0.14 * Math.PI) * 0.07;
-            root.pulseScale = s;
-            pulseLine.requestPaint();
-        }
+    FrameAnimation {
+        running: root.awake && root.bpm > 0
+        onTriggered: root.beatPhase = (root.beatPhase + root.bpm * frameTime / 60) % 1;
     }
 
     // Header
@@ -41,7 +38,7 @@ Item {
             Text { id: tag; anchors.centerIn: parent; text: "02 · CARDIAC"; color: Theme.ink; font { family: "OpenMono Condensed Medium"; pixelSize: 12; bold: true; letterSpacing: 1.0 } }
         }
         Item { width: Math.max(8, parent.width - tag.implicitWidth - 14 - hdr.implicitWidth); height: 1 }
-        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: (Stats.gpu >= 0 ? "GPU" : "CPU") + " // " + root.bpm + " BPM"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
+        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: "SIMULATED HEART RATE"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
     }
     Rectangle { y: 28; width: parent.width; height: 1; color: Theme.outline }
 
@@ -80,35 +77,44 @@ Item {
         x: 174; y: 46; width: root.width - 174; spacing: 5
         Row {
             spacing: 8
-            Text { text: root.bpm; color: Theme.text; font { family: "Anton"; pixelSize: 48 } }
+            Text { text: root.bpm > 0 ? root.bpm : "—"; color: Theme.text; font { family: "Anton"; pixelSize: 48 } }
             Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: "BPM"; color: Theme.primary; font { family: "OpenMono Condensed Medium"; pixelSize: 18; bold: true } }
         }
         Rectangle { width: parent.width; height: 1; color: Theme.outline }
-        Text { text: "▸ " + (Stats.gpu >= 0 ? "GPU   " + Math.round(Stats.gpu * 100) + "%" : "CPU   " + Math.round(Stats.cpu * 100) + "%"); color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
-        Text { visible: Stats.gpuTemp > 0; text: "▸ TEMP  " + Stats.gpuTemp + "°C"; color: Stats.gpuTemp > 78 ? "#ff4057" : Theme.muted; font { family: Theme.mono; pixelSize: 13; bold: true } }
-        Text { visible: Stats.watts > 0; text: "▸ WATT  " + Math.round(Stats.watts) + "W"; color: "#d1bc8c"; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { text: root.source + " LOAD  " + (root.load >= 0 ? Math.round(root.load * 100) + "%" : "SAMPLING"); color: Theme.text; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { text: "62–168 BPM AT 0–100%"; color: Theme.muted; font { family: Theme.mono; pixelSize: 11 } }
+        Text { visible: Stats.gpuTemp > 0; text: "GPU TEMP  " + Stats.gpuTemp + "°C"; color: Stats.gpuTemp > 78 ? "#ff4057" : Theme.muted; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { visible: Stats.watts > 0; text: "GPU POWER  " + Math.round(Stats.watts) + "W"; color: "#d1bc8c"; font { family: Theme.mono; pixelSize: 13; bold: true } }
     }
 
-    // Live pulse strip
-    Canvas {
-        id: pulseLine
-        y: 194; width: root.width; height: 36
-        onPaint: {
-            const c = getContext("2d");
-            c.reset();
-            c.strokeStyle = "#dc1f3a";
-            c.lineWidth = 2;
-            c.beginPath();
-            for (let i = 0; i < width; i++) {
-                const u = ((i / width) * 3.0 - root.beatPhase + 3.0) % 1.0;
-                let dy = 0;
-                if (u > 0.32 && u < 0.38) dy = -13;
-                else if (u >= 0.38 && u < 0.44) dy = 9;
-                else if (u >= 0.44 && u < 0.49) dy = -4;
-                if (i === 0) c.moveTo(i, 20 + dy);
-                else c.lineTo(i, 20 + dy);
+    // Paint a repeating trace once and move it with the heartbeat.
+    Item {
+        y: 194; width: root.width; height: 36; clip: true
+        Canvas {
+            readonly property real period: parent.width / 3
+            x: (root.beatPhase - 1) * period
+            width: parent.width + period; height: parent.height
+            onPaint: {
+                const c = getContext("2d");
+                c.reset();
+                c.strokeStyle = "#dc1f3a";
+                c.lineWidth = 2;
+                c.beginPath();
+                c.moveTo(0, 20);
+                for (let i = 0; i < 4; i++) {
+                    const start = i * period;
+                    c.lineTo(start + period * 0.32, 20);
+                    c.lineTo(start + period * 0.32, 7);
+                    c.lineTo(start + period * 0.38, 7);
+                    c.lineTo(start + period * 0.38, 29);
+                    c.lineTo(start + period * 0.44, 29);
+                    c.lineTo(start + period * 0.44, 16);
+                    c.lineTo(start + period * 0.49, 16);
+                    c.lineTo(start + period * 0.49, 20);
+                    c.lineTo(start + period, 20);
+                }
+                c.stroke();
             }
-            c.stroke();
         }
     }
     TapHandler { onTapped: UI.toggle("resources") }

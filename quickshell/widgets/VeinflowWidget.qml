@@ -35,7 +35,7 @@ Item {
             Text { id: tag; anchors.centerIn: parent; text: "01 · VEINFLOW"; color: Theme.ink; font { family: "OpenMono Condensed Medium"; pixelSize: 12; bold: true; letterSpacing: 1.0 } }
         }
         Item { width: Math.max(8, parent.width - tag.implicitWidth - 14 - hdr.implicitWidth); height: 1 }
-        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: "CPU // " + root.cpuPct + "%"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
+        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: "CPU LOAD"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
     }
     Rectangle { y: 28; width: parent.width; height: 1; color: Theme.outline }
 
@@ -116,11 +116,11 @@ Item {
     // Readout
     Row {
         y: 148; spacing: 18
-        Text { text: root.cpuPct + "%"; color: Theme.text; font { family: "Anton"; pixelSize: 46 } }
+        Text { text: Stats.cpuReady ? root.cpuPct + "%" : "—"; color: Theme.text; font { family: "Anton"; pixelSize: 46 } }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 2
-            Text { text: "»»  FLOW " + root.flowMult.toFixed(1) + "x"; color: "#ff4057"; font { family: Theme.mono; pixelSize: 13; bold: true } }
-            Text { text: "LOAD // " + (root.cpuPct > 80 ? "HIGH" : root.cpuPct > 40 ? "ACTIVE" : "NOMINAL"); color: Theme.muted; font { family: Theme.mono; pixelSize: 11 } }
+            Text { visible: Stats.cpuReady; text: "FLOW SPEED  " + root.flowMult.toFixed(1) + "×"; color: "#ff4057"; font { family: Theme.mono; pixelSize: 13; bold: true } }
+            Text { text: Stats.cpuReady ? "0.7–2.8× AT 0–100% CPU" : "SAMPLING CPU"; color: Theme.muted; font { family: Theme.mono; pixelSize: 11 } }
         }
     }
 

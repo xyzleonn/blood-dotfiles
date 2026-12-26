@@ -14,14 +14,19 @@ Item {
     onAwakeChanged: count(awake)
     Component.onDestruction: count(false)
 
-    readonly property int dpm: Math.round(28 + Stats.cpu * 112)
+    readonly property int dpm: Stats.cpuReady ? Math.round(28 + Stats.cpu * 112) : 0
     property real dropPhase: 0
 
     Timer {
-        interval: 33; repeat: true; running: root.awake
+        interval: 33; repeat: true; running: root.awake && root.dpm > 0
+        property double lastTick: 0
+        onRunningChanged: if (running) lastTick = Date.now()
         onTriggered: {
-            root.dropPhase = (root.dropPhase + (root.dpm / 60.0) * 0.033) % 1.0;
-            chamber.requestPaint();
+            const now = Date.now();
+            const elapsed = Math.max(0, now - lastTick);
+            lastTick = now;
+            root.dropPhase = (root.dropPhase + root.dpm * elapsed / 60000) % 1;
+            drop.requestPaint();
         }
     }
 
@@ -33,7 +38,7 @@ Item {
             Text { id: tag; anchors.centerIn: parent; text: "06 · DRIP PUMP"; color: Theme.ink; font { family: "OpenMono Condensed Medium"; pixelSize: 12; bold: true; letterSpacing: 1.0 } }
         }
         Item { width: Math.max(8, parent.width - tag.implicitWidth - 14 - hdr.implicitWidth); height: 1 }
-        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: root.dpm + " DROPS/MIN"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
+        Text { id: hdr; anchors.verticalCenter: parent.verticalCenter; text: "SIMULATED DRIP RATE"; color: Theme.muted; font { family: Theme.mono; pixelSize: 12; bold: true } }
     }
     Rectangle { y: 28; width: parent.width; height: 1; color: Theme.outline }
 
@@ -73,26 +78,7 @@ Item {
             c.lineTo(cx + cw / 2 + 3, cy + 28); c.lineTo(cx + cw / 2 - 3, cy + 28);
             c.closePath(); c.fill();
 
-            // Falling Blood drop
-            const dx = cx + cw / 2;
             const poolY = cy + ch - 48;
-            if (root.dropPhase < 0.78) {
-                const t = root.dropPhase / 0.78;
-                const dy = cy + 36 + (t * t) * (poolY - (cy + 36));
-                // Motion trail tick
-                c.fillStyle = "#5c0c18";
-                c.fillRect(dx - 1, Math.max(cy + 30, dy - 28), 2, 16);
-                // Drop shape
-                c.fillStyle = "#dc1f3a";
-                c.beginPath();
-                c.moveTo(dx, dy - 16); c.lineTo(dx + 10, dy + 1); c.lineTo(dx - 10, dy + 1);
-                c.closePath(); c.fill();
-                c.beginPath(); c.arc(dx, dy + 2, 10, 0, Math.PI * 2); c.fill();
-                // Highlight pip
-                c.fillStyle = "#edece7";
-                c.fillRect(dx - 5, dy - 2, 3, 6);
-            }
-
             // Bayer-dithered bottom pool
             for (let gy = poolY; gy < cy + ch - 2; gy += 3) {
                 const t = (gy - poolY) / 48.0;
@@ -102,18 +88,6 @@ Item {
                     c.fillStyle = gy < poolY + 4 ? "#ff4057" : (t < 0.55 + (ba - 0.5) * 0.3 ? "#dc1f3a" : "#5c0c18");
                     c.fillRect(gx, gy, 2, 2);
                 }
-            }
-
-            // Splash crown on impact
-            if (root.dropPhase >= 0.78) {
-                const st = (root.dropPhase - 0.78) / 0.22;
-                const spread = 8 + st * 22;
-                const lift = Math.sin(st * Math.PI) * 14;
-                c.fillStyle = "#ff4057";
-                c.fillRect(dx - spread, poolY - lift, 4, 4);
-                c.fillRect(dx + spread - 4, poolY - lift, 4, 4);
-                c.fillStyle = "#edece7";
-                c.fillRect(dx - 20 * (1 - st * 0.4), poolY - 1, 40 * (1 - st * 0.4), 2);
             }
 
             // Side tube + roller clamp
@@ -128,19 +102,68 @@ Item {
         }
     }
 
+    Canvas {
+        id: drop
+        anchors.fill: chamber
+        visible: root.dpm > 0
+        onPaint: {
+            const c = getContext("2d");
+            c.reset();
+            const cx = 14, cy = 18, cw = 88, ch = 154;
+            // Falling Blood drop
+            const dx = cx + cw / 2;
+            const poolY = cy + ch - 48;
+            if (root.dropPhase < 0.78) {
+                c.save();
+                c.beginPath();
+                c.rect(0, 0, width, poolY);
+                c.clip();
+                const t = root.dropPhase / 0.78;
+                const dy = cy + 36 + (t * t) * (poolY - (cy + 36));
+                // Motion trail tick
+                c.fillStyle = "#5c0c18";
+                c.fillRect(dx - 1, Math.max(cy + 30, dy - 28), 2, 16);
+                // Drop shape
+                c.fillStyle = "#dc1f3a";
+                c.beginPath();
+                c.moveTo(dx, dy - 16); c.lineTo(dx + 10, dy + 1); c.lineTo(dx - 10, dy + 1);
+                c.closePath(); c.fill();
+                c.beginPath(); c.arc(dx, dy + 2, 10, 0, Math.PI * 2); c.fill();
+                // Highlight pip
+                c.fillStyle = "#edece7";
+                c.fillRect(dx - 5, dy - 2, 3, 6);
+                c.restore();
+            }
+
+            // Splash crown on impact
+            if (root.dropPhase >= 0.78) {
+                const st = (root.dropPhase - 0.78) / 0.22;
+                const spread = 8 + st * 22;
+                const lift = Math.sin(st * Math.PI) * 14;
+                c.fillStyle = "#ff4057";
+                c.fillRect(dx - spread, poolY - lift, 4, 4);
+                c.fillRect(dx + spread - 4, poolY - lift, 4, 4);
+                c.fillStyle = "#edece7";
+                c.fillRect(dx - 20 * (1 - st * 0.4), poolY - 1, 40 * (1 - st * 0.4), 2);
+            }
+
+        }
+    }
+
     // Metrics
     Column {
         x: 158; y: 46; width: root.width - 158; spacing: 6
         Row {
             spacing: 8
-            Text { text: root.dpm; color: Theme.text; font { family: "Anton"; pixelSize: 48 } }
-            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: "DPM"; color: Theme.primary; font { family: "OpenMono Condensed Medium"; pixelSize: 18; bold: true } }
+            Text { text: root.dpm > 0 ? root.dpm : "—"; color: Theme.text; font { family: "Anton"; pixelSize: 48 } }
+            Text { anchors.bottom: parent.bottom; anchors.bottomMargin: 10; text: "DROPS/MIN"; color: Theme.primary; font { family: "OpenMono Condensed Medium"; pixelSize: 18; bold: true } }
         }
-        Text { text: "UPTIME  //  " + (Stats.uptime || "LIVE"); color: "#d1bc8c"; font { family: Theme.mono; pixelSize: 11; bold: true } }
+        Text { text: "28–140 DPM AT 0–100% CPU"; color: Theme.muted; font { family: Theme.mono; pixelSize: 11; bold: true } }
         Rectangle { width: parent.width; height: 1; color: Theme.outline }
-        Text { text: "▸ CPU   " + Math.round(Stats.cpu * 100) + "%"; color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { text: "CPU LOAD  " + (Stats.cpuReady ? Math.round(Stats.cpu * 100) + "%" : "SAMPLING"); color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
         Text { visible: Stats.gpu >= 0; text: "▸ GPU   " + Math.round(Stats.gpu * 100) + "%"; color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
-        Text { text: "▸ RAM   " + Math.round(Stats.mem * 100) + "%"; color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { visible: Stats.memTotal > 0; text: "▸ RAM   " + Math.round(Stats.mem * 100) + "%"; color: "#edece7"; font { family: Theme.mono; pixelSize: 13; bold: true } }
+        Text { visible: Stats.uptime !== ""; text: "UPTIME  " + Stats.uptime; color: "#d1bc8c"; font { family: Theme.mono; pixelSize: 11; bold: true } }
     }
     TapHandler { onTapped: UI.toggle("resources") }
 }

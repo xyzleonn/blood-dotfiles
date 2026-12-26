@@ -49,6 +49,17 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
 
 12 animated Blood desktop widgets in a cohesive Bayer-dithered medical & print aesthetic — **01–06** for live performance telemetry (`Stats.qml`) and **07–12** for clock, calendar, weather, music, tasks, and quick controls.
 
+| Widget | What it shows |
+| --- | --- |
+| VeinFlow | CPU utilization and a flow speed from 0.7× to 2.8× as load goes from 0% to 100%. |
+| Cardiac | Simulated beats per minute. Round `62 + 106 × load`, where load is NVIDIA GPU utilization when available and CPU utilization otherwise, as a fraction from 0 to 1. |
+| Blood Bank | Used and total RAM and VRAM in GiB. RAM used is total minus available memory. |
+| ECG Scope | CPU utilization over the latest 60 samples, taken about two seconds apart, with the peak and arithmetic mean of those samples. |
+| Pressure | NVIDIA-reported GPU power on a 0–300 W gauge, or CPU utilization on a 0–100% gauge when power is unavailable. The power readout can exceed the gauge range. |
+| Drip Pump | Simulated drops per minute. Round `28 + 112 × CPU load`, with CPU load as a fraction from 0 to 1. |
+
+CPU utilization comes from the change in aggregate Linux CPU counters between samples, counting idle and I/O wait as idle. GPU readings use the first NVIDIA device reported by `nvidia-smi`.
+
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/widgets-showcase.png">
