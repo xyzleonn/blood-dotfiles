@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#34363d"/><stop offset="1" stop-color="#1c1d22"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3e8f1"/></linearGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope="0.28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path fill="url(#b)" d="M0 0h512v512H0z"/>
+<path fill="#f2f4f8" d="M176 128h30l92 256h-50l-22-66h-72l-22 66H84zm15 64-24 82h48z"/><path fill="#5b9bff" d="M352 214c38 0 62 20 62 58v112h-40v-18c-11 14-28 22-48 22-34 0-56-20-56-48 0-32 26-50 66-50h36v-14c0-18-10-27-30-27-18 0-30 7-34 20h-42c5-34 34-55 86-55zm-10 107c-18 0-29 7-29 19s10 19 25 19c20 0 34-12 34-31v-7z"/>
+</svg>

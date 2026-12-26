@@ -28,6 +28,17 @@ backup_and_copy "$ROOT/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.j
 backup_and_copy "$ROOT/fastfetch/blood-logo.txt" "$HOME/.config/fastfetch/blood-logo.txt"
 backup_and_copy "$ROOT/fonts/blood"      "$HOME/.local/share/fonts/blood"
 backup_and_copy "$ROOT/icons/Blood"      "$HOME/.local/share/icons/Blood"
+backup_and_copy "$ROOT/rice/icons"       "$HOME/.config/rice/icons"
+
+# Hyprland, the templates for the colors of all apps, and the terminal. File by file: what
+# else you keep in these folders stays.
+for f in "$ROOT"/hypr/*.lua; do
+    backup_and_copy "$f" "$HOME/.config/hypr/${f##*/}"
+done
+backup_and_copy "$ROOT/matugen"                 "$HOME/.config/matugen"
+backup_and_copy "$ROOT/foot/foot.ini"           "$HOME/.config/foot/foot.ini"
+backup_and_copy "$ROOT/luciole/settings.toml"   "$HOME/.config/luciole/settings.toml"
+backup_and_copy "$ROOT/spicetify/Themes/Rice/user.css" "$HOME/.config/spicetify/Themes/Rice/user.css"
 
 mkdir -p "$HOME/.config/hypr/scripts"
 for f in "$ROOT"/hypr/scripts/*; do
@@ -39,6 +50,8 @@ done
 # Ensure rice settings default to Blood
 mkdir -p "$HOME/.config/rice"
 if [[ -f "$HOME/.config/rice/settings.json" ]] && command -v jq >/dev/null; then
+    mkdir -p "$BACKUP/.config/rice"
+    cp -a "$HOME/.config/rice/settings.json" "$BACKUP/.config/rice/settings.json"
     tmp="$(mktemp)"
     jq '.theme = "blood" | .themeWallpaper = true | .iconStyle = "blood" | .workspaceStyle = "stamps" | .rounding = 0 | .blur = false | .dark = true | .font = "OpenMono Kinky"' "$HOME/.config/rice/settings.json" > "$tmp"
     mv "$tmp" "$HOME/.config/rice/settings.json"
@@ -57,6 +70,13 @@ else
 JSON
 fi
 
+# The menu for screen sharing needs a full path, so this file is written here.
+printf 'screencopy {\n    custom_picker_binary = %s\n}\n' "$HOME/.config/hypr/scripts/share-picker" > "$HOME/.config/hypr/xdph.conf"
+for v in 3 4; do
+    mkdir -p "$HOME/.config/gtk-$v.0"
+    grep -qs 'colors.css' "$HOME/.config/gtk-$v.0/gtk.css" || echo '@import "colors.css";' >> "$HOME/.config/gtk-$v.0/gtk.css"
+done
+
 # Refresh font & icon caches
 command -v fc-cache >/dev/null && fc-cache -f "$HOME/.local/share/fonts/blood" || true
 command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -f -t "$HOME/.local/share/icons/Blood" >/dev/null 2>&1 || true
@@ -72,6 +92,9 @@ fi
 if [[ -x "$HOME/.config/hypr/scripts/recolor" ]]; then
     "$HOME/.config/hypr/scripts/recolor" "$HOME/.config/rice/wallpapers/blood.png" >/dev/null 2>&1 || true
 fi
+
+# Lock screen and screen-off times
+command -v jq >/dev/null && "$HOME/.config/hypr/scripts/apply-idle" || echo "▸ jq is missing: install the packages, then run this again."
 
 echo "▸ Done. Backups (if any): $BACKUP"
 echo "▸ Restart Quickshell or log back in to see everything."
