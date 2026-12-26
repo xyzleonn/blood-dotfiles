@@ -102,22 +102,22 @@ fi
 # Lock screen and screen-off times
 command -v jq >/dev/null && "$HOME/.config/hypr/scripts/apply-idle" || echo "▸ jq is missing: install the packages, then run this again."
 
-# Install Blood Notes (CLI + Qt GUI) automatically
-BLOOD_NOTES_REPO="https://github.com/xyzleonn/blood-notes.git"
-BLOOD_NOTES_DIR="$HOME/.local/share/blood-notes"
+# Install Scar, the notes app (CLI + Qt window)
+SCAR_REPO="https://github.com/xyzleonn/scar.git"
+SCAR_DIR="$HOME/.local/share/scar"
 if command -v git >/dev/null; then
-    echo "▸ Installing Blood Notes..."
-    if [[ -d "$BLOOD_NOTES_DIR/.git" ]]; then
-        git -C "$BLOOD_NOTES_DIR" pull --ff-only || echo "▸ Blood Notes update skipped (pull failed)."
+    echo "▸ Installing Scar..."
+    if [[ -d "$SCAR_DIR/.git" ]]; then
+        git -C "$SCAR_DIR" pull --ff-only || echo "▸ Scar update skipped (pull failed)."
     else
-        rm -rf "$BLOOD_NOTES_DIR"
-        git clone --depth 1 "$BLOOD_NOTES_REPO" "$BLOOD_NOTES_DIR" || echo "▸ Blood Notes clone skipped."
+        rm -rf "$SCAR_DIR"
+        git clone --depth 1 "$SCAR_REPO" "$SCAR_DIR" || echo "▸ Scar clone skipped."
     fi
-    if [[ -x "$BLOOD_NOTES_DIR/install.sh" ]]; then
-        "$BLOOD_NOTES_DIR/install.sh" || echo "▸ Blood Notes install failed (missing build dependencies? See $BLOOD_NOTES_REPO)."
+    if [[ -x "$SCAR_DIR/install.sh" ]]; then
+        "$SCAR_DIR/install.sh" || echo "▸ Scar install failed (missing build dependencies? See $SCAR_REPO)."
     fi
 else
-    echo "▸ git is missing: skipping Blood Notes ($BLOOD_NOTES_REPO)."
+    echo "▸ git is missing: skipping Scar ($SCAR_REPO)."
 fi
 
 echo "▸ Done. Backups (if any): $BACKUP"
