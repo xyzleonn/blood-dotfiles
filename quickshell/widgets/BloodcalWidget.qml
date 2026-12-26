@@ -8,7 +8,7 @@ Item {
     property var widget
     property bool awake: false
     width: 340
-    implicitHeight: 268
+    implicitHeight: 92 + Math.ceil(root.cells.length / 7) * 30 + 4
 
     SystemClock { id: clock; precision: SystemClock.Hours }
 

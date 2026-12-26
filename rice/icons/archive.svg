@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#f2c58a"/><stop offset="1" stop-color="#c98a45"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dfe4ee"/></linearGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<defs><linearGradient id="b" x2="0" y2="1"><stop stop-color="#f2c58a"/><stop offset="1" stop-color="#c98a45"/></linearGradient></defs>
 <path fill="url(#b)" d="M0 0h512v512H0z"/>
 <path fill="#fff" opacity=".28" d="M0 0h512v152H0z"/><path fill="#8d5a26" opacity=".25" d="M0 152h512v8H0z"/><path fill="#fff3df" d="M212 0h88v250l-22-18-22 18-22-18-22 18z"/><rect x="152" y="318" width="208" height="92" rx="18" fill="#fff3df"/><path fill="#b57a38" d="M184 346h144v12H184zM184 372h96v12h-96z"/>
 </svg>

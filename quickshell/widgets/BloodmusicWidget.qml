@@ -10,6 +10,7 @@ Item {
     implicitHeight: 204
 
     readonly property bool playing: Media.player?.isPlaying ?? false
+    onPlayingChanged: vu.requestPaint()
     property real spin: 0
     property real tick: 0
 

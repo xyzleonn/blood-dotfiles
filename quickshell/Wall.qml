@@ -7,7 +7,7 @@ import QtQuick
 Singleton {
     id: root
     property var files: []
-    readonly property string fallback: Config.wallpaperDir + "/dusk.jpg"
+    readonly property string fallback: Config.wallpaperDir + "/blood.png"
 
     readonly property string themed: Config.s.themeWallpaper ? Theme.wallpaper : ""
     function scene(screenName) {

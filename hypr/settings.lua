@@ -13,7 +13,6 @@ local s = {
     autostart = {},   -- { name, cmd, on, workspace, place, hidden }, see scripts/modes
     dropdowns = {},   -- { name, cmd, class, keys }
     borderStyle = "gradient", windowShadow = "soft", dimInactive = 0, windowAnim = "pop", spaceAnim = "slidefade",
-    xp = false, pixel = false, -- come from the theme only
 }
 
 local function decode(text)
@@ -93,14 +92,12 @@ end
 local rice = os.getenv("HOME") .. "/.config/rice/"
 local data = read(RICE_SETTINGS or rice .. "settings.json")
 for k, default in pairs(s) do
-    if k ~= "xp" and k ~= "pixel" and type(data[k]) == type(default) then s[k] = data[k] end
+    if type(data[k]) == type(default) then s[k] = data[k] end
 end
 -- A theme lies on top, see scripts/look.
 if type(data.theme) == "string" and data.theme:find("^[%w_-]+$") then
     local theme = read(rice .. "themes/" .. data.theme .. ".json")
     local look = theme.settings
-    s.xp = theme.xp == true -- window frames, see hyprland.lua
-    s.pixel = theme.style == "pixel"
     if type(look) == "table" then
         for _, k in ipairs({ "rounding", "gaps", "border", "opacity", "blur", "font" }) do
             if type(look[k]) == type(s[k]) then s[k] = look[k] end

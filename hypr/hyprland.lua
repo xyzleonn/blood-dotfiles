@@ -43,24 +43,6 @@ end
 ---- Look: round windows, gradient borders in wallpaper colors ----
 local active, inactive = { colors = { c.primary, c.tertiary }, angle = 45 }, c.inactive
 if s.borderStyle == "plain" then active = c.primary elseif s.borderStyle == "quiet" then active = c.outline or c.inactive end
-if s.xp then
-    -- Frame of the kawaii XP theme: solid, light from the top left. Windows behind get a paler one.
-    local function mix(color, with, part)
-        local out = "rgb("
-        for i = 1, 5, 2 do
-            local a, b = tonumber(color:match("%x+", 4):sub(i, i + 1), 16), tonumber(with:sub(i, i + 1), 16)
-            out = out .. ("%02x"):format(math.floor(a + (b - a) * part + 0.5))
-        end
-        return out .. ")"
-    end
-    active = { colors = { mix(c.primary, "ffffff", 0.35), c.primary, mix(c.primary, "000000", 0.35) }, angle = 45 }
-    inactive = mix(c.primary, c.surface:match("%x+", 4), 0.55)
-    require("bars")(c.primary, mix(c.primary, c.surface:match("%x+", 4), 0.25), c.ink or "rgb(000000)", c.error or "rgb(ff6b6b)")
-end
-if s.pixel then
-    -- Frame of the pixel theme: parchment with a hard dark line around it, the window behind only has the dark one.
-    active, inactive = c.surface, c.text or "rgb(2b2735)"
-end
 hl.config({
     general = {
         gaps_in     = s.gaps,
@@ -75,10 +57,9 @@ hl.config({
     },
     decoration = {
         rounding       = s.rounding,
-        rounding_power = s.xp and 2 or 3,
-        shadow = s.pixel and { enabled = true, range = 4, sharp = true, color = c.text or "rgb(2b2735)" }
-            or { enabled = s.windowShadow ~= "off" and not gaming, range = s.windowShadow == "strong" and 36 or 18, sharp = false, render_power = 3,
-                color = s.windowShadow == "strong" and "rgba(00000099)" or "rgba(00000055)" },
+        rounding_power = 3,
+        shadow = { enabled = s.windowShadow ~= "off" and not gaming, range = s.windowShadow == "strong" and 36 or 18, sharp = false, render_power = 3,
+            color = s.windowShadow == "strong" and "rgba(00000099)" or "rgba(00000055)" },
         dim_inactive = s.dimInactive > 0 and not gaming,
         dim_strength = math.max(0, math.min(60, s.dimInactive)) / 100,
         blur   = { enabled = s.blur and not gaming, size = 6, passes = 2 },

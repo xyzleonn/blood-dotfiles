@@ -21,7 +21,8 @@ def git(*args, check=False):
     r = subprocess.run(["git", f"--git-dir={GIT}", f"--work-tree={CONFIG}", *args], cwd=CONFIG, capture_output=True, text=True, timeout=300,
                        env=os.environ | {"GIT_TERMINAL_PROMPT": "0"}, stdin=subprocess.DEVNULL)
     if check and r.returncode:
-        raise Problem((r.stderr or r.stdout).strip().splitlines()[-1])
+        lines = (r.stderr or r.stdout).strip().splitlines()
+        raise Problem(lines[-1] if lines else "git command failed")
     return r.stdout.strip()
 
 
@@ -38,10 +39,14 @@ def branch():
 
 def private():
     """True only when GitHub says so."""
-    m = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?$", git("remote", "get-url", "origin"))
+    remote = git("remote", "get-url", "origin")
+    m = re.match(r"^(?:https?://(?:[^/@]+@)?|ssh://(?:[^/@]+@)?|git@)github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$", remote)
     if not m or not shutil.which("gh"):
         return False
-    r = subprocess.run(["gh", "api", "repos/" + m[1], "--jq", ".private"], capture_output=True, text=True, timeout=30)
+    owner, repo = m[1].split("/", 1)
+    if owner in (".", "..") or repo in (".", ".."):
+        return False
+    r = subprocess.run(["gh", "api", f"repos/{owner}/{repo}", "--jq", ".private"], capture_output=True, text=True, timeout=30)
     return r.stdout.strip() == "true"
 
 

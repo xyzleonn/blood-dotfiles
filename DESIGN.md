@@ -34,8 +34,8 @@ punctuation & comment `#686868` (comment italic), code `#e3e1dd`.
 | Section titles | OpenMono Cond 500 | UPPERCASE, 1.3×, tracking `.04em` |
 | Wordmark | Anton | red, beside the drop |
 
-Fallback: `Open Mono, IBM Plex Mono, monospace`. Both families are licensed under SIL OFL.
-Files: `site/vendor/landing-base/public/fonts/` (bundled locally in `fonts/blood/`).
+Fallback: `Open Mono, IBM Plex Mono, monospace`. Both families (OpenMono and Anton) are licensed under SIL OFL.
+Files: `site/vendor/landing-base/public/fonts/` (bundled locally in `fonts/blood/`, including `OpenMono Nerd` Regular/Bold for shell glyphs).
 
 ## Signature Marks
 

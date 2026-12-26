@@ -14,7 +14,7 @@ from math import cos, exp, hypot, pi, sin
 from multiprocessing import cpu_count, get_context
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[2] / "quickshell/pets"
+OUT = Path(__file__).resolve().parents[1] / "quickshell/pets"
 CAT = OUT.parent / "runcat"
 W, H, GROUND, STEPS = 56, 36, 35, 6
 SCALE = 4

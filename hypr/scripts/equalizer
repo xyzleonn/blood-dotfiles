@@ -6,7 +6,7 @@ equalizer DEVICE GAINS   filters this output until stdin ends. GAINS is a JSON l
 
 WirePlumber puts the filter in front of the device by itself (filter.smart), so the device stays the default output.
 """
-import cmath, ctypes, json, math, os, select, signal, subprocess, sys
+import cmath, ctypes, json, math, os, select, signal, subprocess, sys, tempfile
 from pathlib import Path
 
 BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
@@ -100,33 +100,35 @@ def die_with_parent():
 
 
 def main(device, values):
-    conf = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rice-equalizer.conf"
-    conf.write_text(config(device, nodes().get(device, (0, {}))[1].get("audio.position"), values))
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    child = subprocess.Popen(["pipewire", "-c", str(conf)], stdin=subprocess.DEVNULL, preexec_fn=die_with_parent)
-    try:
-        node, waiting, rest = None, None, b""
-        while child.poll() is None:
-            if select.select([0], [], [], 0.1 if waiting else 0.5)[0]:
-                data = os.read(0, 65536)
-                if not data:
-                    return 0
-                *lines, rest = (rest + data).split(b"\n")
-                for line in lines:
-                    try:
-                        waiting = gains(line.decode())  # only the last one counts
-                    except ValueError as e:
-                        print(e, file=sys.stderr)
-            if waiting and node is None:
-                node = nodes().get("rice_eq_in", (None,))[0]
-            if waiting and node is not None:
-                params = f'"pre:Mult" {level(waiting):.5f} ' + " ".join(f'"band{i}:Gain" {g}' for i, g in enumerate(waiting))
-                subprocess.run(["pw-cli", "s", str(node), "Props", f"{{ params = [ {params} ] }}"], stdout=subprocess.DEVNULL)
-                waiting = None
-        return child.returncode or 1
-    finally:
-        child.terminate()
-        child.wait()
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or None
+    with tempfile.TemporaryDirectory(prefix="rice-equalizer-", dir=runtime) as tmpdir:
+        conf = Path(tmpdir) / "rice-equalizer.conf"
+        conf.write_text(config(device, nodes().get(device, (0, {}))[1].get("audio.position"), values))
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+        child = subprocess.Popen(["pipewire", "-c", str(conf)], stdin=subprocess.DEVNULL, preexec_fn=die_with_parent)
+        try:
+            node, waiting, rest = None, None, b""
+            while child.poll() is None:
+                if select.select([0], [], [], 0.1 if waiting else 0.5)[0]:
+                    data = os.read(0, 65536)
+                    if not data:
+                        return 0
+                    *lines, rest = (rest + data).split(b"\n")
+                    for line in lines:
+                        try:
+                            waiting = gains(line.decode())  # only the last one counts
+                        except ValueError as e:
+                            print(e, file=sys.stderr)
+                if waiting and node is None:
+                    node = nodes().get("rice_eq_in", (None,))[0]
+                if waiting and node is not None:
+                    params = f'"pre:Mult" {level(waiting):.5f} ' + " ".join(f'"band{i}:Gain" {g}' for i, g in enumerate(waiting))
+                    subprocess.run(["pw-cli", "s", str(node), "Props", f"{{ params = [ {params} ] }}"], stdout=subprocess.DEVNULL)
+                    waiting = None
+            return child.returncode or 1
+        finally:
+            child.terminate()
+            child.wait()
 
 
 if __name__ == "__main__":

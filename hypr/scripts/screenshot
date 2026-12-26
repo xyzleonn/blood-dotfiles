@@ -3,7 +3,7 @@
 # The preview in the corner uses: screenshot annotate|put|keep FILE
 set -euo pipefail
 
-runtime=${XDG_RUNTIME_DIR:-/tmp}
+runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
 tmp_dir=$runtime/rice-shot
 dir=$HOME/Pictures/Screenshots
 file=$dir/$(date +%Y-%m-%d_%H-%M-%S).png
@@ -33,14 +33,16 @@ case ${1:-copy} in
         # a file for the preview, only the last one is kept
         tmp=$tmp_dir
         pic=$tmp/${file##*/}
-        mkdir -p "$tmp"
-        area "$pic"
+        mkdir -m 700 -p "$tmp"
+        (umask 077; area "$pic")
         wl-copy --type image/png < "$pic"
         find "$tmp" -type f ! -name "${pic##*/}" -delete
         done_ "$pic" false "Copied" "The picture is in the clipboard." ;;
     edit)
         mkdir -p "$dir"
-        area - | annotate - ;;
+        g=$(slurp -d) || exit 0
+        sleep 0.1
+        grim -g "$g" - | annotate - ;;
     annotate)
         pic=$(check_file "${2:-}") || { echo "invalid screenshot path" >&2; exit 2; }
         annotate "$pic" ;;

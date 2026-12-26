@@ -1,6 +1,8 @@
-# Packages for the shell and its scripts, names as on CachyOS. lib32-* needs multilib.
-#   sudo pacman -S --needed $(sed 's/#.*//' packages.txt)
-# Compositor and session
+# Packages for the shell and its scripts, names as on CachyOS. lib32-* needs [multilib].
+# Some packages (e.g. quickshell, matugen, luciole, gpu-screen-recorder, lsfg-vk, hyprshutdown)
+# live in CachyOS repos or the AUR on plain Arch.
+#   sed 's/#.*//; /^[[:space:]]*$/d' packages.txt | sudo pacman -S --needed -
+# Compositor and session (requires Hyprland >= 0.55 for Lua config)
 hyprland
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
@@ -61,8 +63,10 @@ noto-fonts
 noto-fonts-emoji
 ttf-jetbrains-mono-nerd
 inter-font
-ttf-fantasque-nerd
-# Terminal toys, in the launcher as "Matrix rain", "Aquarium" and so on. More of them come from the AUR, see setup.
+# Optional media / lock avatar helpers (spicetify-cli is optional from AUR for Spotify theming)
+spotify-launcher
+archlinux-artwork
+# Terminal toys, in the launcher as "Matrix rain", "Aquarium" and so on. Optional AUR toys: cbonsai, pipes.sh, tty-clock.
 cmatrix
 asciiquarium
 cava

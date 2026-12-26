@@ -9,6 +9,7 @@ disks: name, used and total in bytes, apps: programs with their share of the CPU
 """
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -52,7 +53,7 @@ def mounts(text):
     seen, out = set(), []
     for line in text.splitlines():
         device, path = line.split()[:2]
-        path = path.encode().decode("unicode_escape")
+        path = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), path)
         if not device.startswith("/dev/") or device.startswith("/dev/loop") or device in seen or path.startswith(("/boot", "/efi")):
             continue
         seen.add(device)

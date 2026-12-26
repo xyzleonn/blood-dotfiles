@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#3a3e49"/><stop offset="1" stop-color="#0f1014"/></linearGradient><linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3e8f1"/></linearGradient><filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="9"/><feComponentTransfer><feFuncA type="linear" slope="0.28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<defs><linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#3a3e49"/><stop offset="1" stop-color="#0f1014"/></linearGradient></defs>
 <path fill="url(#b)" d="M0 0h512v512H0z"/>
 <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-width="34" d="m104 142 74 66-74 66"/><path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#fff" stroke-width="34" d="M224 280h108"/>
 </svg>

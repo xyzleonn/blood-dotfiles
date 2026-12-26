@@ -6,14 +6,14 @@
 # wf-recorder knows only one source of sound, so with the microphone gpu-screen-recorder films.
 set -uo pipefail
 say() { notify-send -a Recording -i media-record "$1" "$2"; }
-runtime=${XDG_RUNTIME_DIR:-/tmp}
+runtime=${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}
 dir=$HOME/Videos/Recordings
 if [[ ${1:-} == togif ]]; then
     command -v ffmpeg >/dev/null || { say "Cannot make GIF" "Install ffmpeg first."; exit 1; }
     src=${2:-}
     allowed=$(realpath -m -- "$runtime/rice-gif")
     real=$(realpath -- "$src" 2>/dev/null) || { echo "invalid video path" >&2; exit 2; }
-    if [[ -z $src || -L $src || ! -f $src || ! -s $src || $real != *.mp4 || $real != "$allowed/"* ]]; then
+    if [[ -z $src || -L "$runtime/rice-gif" || -L $src || ! -f $src || ! -s $src || $real != *.mp4 || $real != "$allowed/"* ]]; then
         echo "invalid video path" >&2
         exit 2
     fi
@@ -52,7 +52,8 @@ case ${1:-} in
     gif)
         g=$(slurp -d) || exit 0
         args=(-r 30 -g "$g")
-        dir=$runtime/rice-gif ;;
+        dir=$runtime/rice-gif
+        mkdir -m 700 -p "$dir" ;;
     *) echo "record area|screen [OUTPUT] | gif | togif FILE" >&2; exit 2 ;;
 esac
 if [[ ${RICE_AUDIO:-} == 1 && $1 != gif ]]; then

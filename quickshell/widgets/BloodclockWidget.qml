@@ -54,7 +54,7 @@ Item {
 
     Row {
         y: 42; spacing: 10
-        Flap { value: Qt.formatTime(clock.date, Config.s.clock24 ? "HH" : "hh"); accent: true }
+        Flap { value: Config.s.clock24 ? Qt.formatTime(clock.date, "HH") : String((clock.date.getHours() % 12) || 12).padStart(2, "0"); accent: true }
         Column {
             anchors.verticalCenter: parent.verticalCenter; spacing: 16
             Rectangle { width: 8; height: 8; color: "#ff4057"; opacity: clock.date.getSeconds() % 2 === 0 ? 1 : 0.3 }

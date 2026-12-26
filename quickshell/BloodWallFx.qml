@@ -1,7 +1,7 @@
 import QtQuick
 
 // Lightweight live animation overlay for the Blood wallpaper.
-// Keeps the native 4K PNG underneath and pauses automatically when windows cover the desktop or a game runs.
+// Keeps the resolution-matched Blood PNG underneath and pauses automatically when windows cover the desktop or a game runs.
 Item {
     id: root
     property bool active: true

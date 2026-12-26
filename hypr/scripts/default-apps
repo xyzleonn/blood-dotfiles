@@ -27,8 +27,12 @@ def entries():
     for base in [home, *system.split(":")]:
         folder = Path(base) / "applications"
         for file in sorted(folder.rglob("*.desktop")):
+            try:
+                content = file.read_text(errors="replace")
+            except OSError:
+                continue
             group, keys = "", {}
-            for line in file.read_text(errors="replace").splitlines():
+            for line in content.splitlines():
                 if line.startswith("["):
                     group = line.strip()
                 elif group == "[Desktop Entry]" and "=" in line:

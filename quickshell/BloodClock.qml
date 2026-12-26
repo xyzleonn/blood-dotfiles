@@ -59,7 +59,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 Text {
-                    text: Qt.formatTime(clock.date, Config.s.clock24 ? "HH" : "hh")
+                    text: Config.s.clock24 ? Qt.formatTime(clock.date, "HH") : String((clock.date.getHours() % 12) || 12).padStart(2, "0")
                     color: Theme.text; font { family: "Anton"; pixelSize: 82 }
                 }
                 Text {

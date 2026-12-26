@@ -23,7 +23,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/desktop-preview.jpg">
-    <img src="assets/desktop-preview.webp" alt="Blood desktop running live on Hyprland + Quickshell with animated BloodWallFx, Bayer-dithered 4K wallpaper, BloodDrop top bar, LOCAL TIME card, VeinFlow, Cardiac, Drip Pump widgets, and stamped workspaces" width="100%" />
+    <img src="assets/desktop-preview.webp" alt="Blood desktop running live on Hyprland + Quickshell with animated BloodWallFx, Bayer-dithered 4K wallpaper, BloodDrop top bar, LOCAL TIME card, VeinFlow, Cardiac, Drip widgets, and stamped workspaces" width="100%" />
   </picture>
 </p>
 
@@ -52,7 +52,7 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/widgets-showcase.png">
-    <img src="assets/widgets-showcase.webp" alt="Blood performance monitor widgets (01–06): VeinFlow, Cardiac, Blood Bank, ECG Scope, Pressure, Drip Pump" width="100%" />
+    <img src="assets/widgets-showcase.webp" alt="Blood performance monitor widgets (01–06): VeinFlow, Cardiac, Blood Bank, ECG Scope, Pressure, Drip" width="100%" />
   </picture>
 </p>
 
@@ -63,7 +63,7 @@ Un-crafted apps (such as Steam games) automatically get a clean `#f2f0eb` monoch
   </picture>
 </p>
 
-V2 is active by default for `07–12`; the original V1 implementations are kept archived in `quickshell/widgets/v1/`.
+V2 is active for `07–12`.
 
 <p align="center">
   <img src="assets/divider.svg" width="100%" alt="" />
@@ -75,14 +75,16 @@ V2 is active by default for `07–12`; the original V1 implementations are kept 
 |---|---|
 | `quickshell/` | standalone shell locked to `"style": "blood"` (no theme selector): detailed `BloodDrop` bar icon, red status icons with state-reactive alerts (`muted`, `dnd`, `offline`, `vpn`), `BloodStamp` workspaces, `Anton` desktop clock, sharp `0px` controls, `BloodFrame` crop marks, lock screen (`LockView`), Polkit prompt (`Prompt`), OSD (`Osd`), and Threadgate window (`VpnWindow`) |
 | `rice/blood-icons/` | 65 custom Blood print SVGs + 41 aliases for common Linux apps |
+| `rice/icons/` | shared geometric app/category SVGs and `names.json` |
 | `icons/Blood/` | sharp `0px` Blood-red folder icon pack (`#dc1f3a` / `#8f1325` / `#0a0a0a` over `Papirus-Dark`) |
-| `rice/wallpapers/` | `blood.png` (1920×1080) and `blood-tall.png` (1080×1920) halftone drop wallpapers |
+| `rice/wallpapers/` | raymarched Bayer-dithered drop wallpapers (`blood.png` 4K, `blood-1440p.png` 2560×1440, `blood-1080p.png` 1920×1080, `blood-tall.png` 1080×1920) with automatic resolution selection |
 | `fastfetch/` | proportional high-res ASCII Blood drop logo + Blood-styled `config.jsonc` |
 | `fonts/blood/` | `Anton`, `OpenMono Kinky` (Regular/Italic), `OpenMono Condensed Medium`, `OpenMono Nerd` (Regular/Bold) + SIL OFL licenses |
 | `hypr/*.lua` | the Hyprland config: keys, window rules, monitors, workspaces |
-| `matugen/`, `foot/` | colors for all apps and the terminal |
+| `matugen/`, `foot/`, `luciole/`, `spicetify/` | colors and themes for all apps, terminal, file manager, and Spotify |
+| `packages.txt` | CachyOS/Arch package list for the shell and helper scripts |
 | `hypr/scripts/` | the helpers behind the shell: `ask`, `ai-usage`, `notes`, `calendar`, `screenshot`, `updates` and the rest, plus `app-icons`, `recolor`, `look` |
-| `assets/` | raymarched Bayer-4×4 animated (`banner.webp`) and static (`banner.png`) banners, torn red section stamps (`h-*.png`), `badges.svg`, `divider.svg`, and `icons-showcase.png` |
+| `assets/` | raymarched Bayer-4×4 animated (`banner.webp`) and static (`banner.png`) banners, torn red section stamps (`h-*.png`), `desktop-preview.{webp,jpg}`, `widgets-showcase.{webp,png}`, `lifestyle-widgets-showcase.{webp,png}`, `badges.svg`, `divider.svg`, and `icons-showcase.png` |
 | `install.sh` | non-destructive installer with timestamped backups |
 
 <p align="center">
@@ -109,12 +111,13 @@ V2 is active by default for `07–12`; the original V1 implementations are kept 
   <img src="assets/divider.svg" width="100%" alt="" />
 </p>
 
+<a id="install"></a>
 ### <img src="assets/h-install.png" alt="INSTALL" height="44" />
 
-install the packages first (names as on CachyOS, the list is in [`packages.txt`](packages.txt)):
+requires **Hyprland >= 0.55** (Lua config) and `[multilib]` enabled (for `lib32-mangohud`). install the packages first (names as on CachyOS, the list is in [`packages.txt`](packages.txt); on plain Arch, packages like `quickshell`, `matugen`, `luciole`, `gpu-screen-recorder`, `lsfg-vk`, and `hyprshutdown` come from CachyOS repos or the AUR, and `spicetify-cli` is optional for Spotify theming):
 
 ```sh
-sudo pacman -S --needed $(sed 's/#.*//' packages.txt)
+sed 's/#.*//; /^[[:space:]]*$/d' packages.txt | sudo pacman -S --needed -
 ```
 
 then:

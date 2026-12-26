@@ -5,10 +5,11 @@ set -euo pipefail
 shared=${RICE_GREETER_DIR:-/var/lib/rice-greeter}
 [[ -d $shared && -w $shared ]] || exit 0
 
-[[ -z ${1:-} ]] || cp -- "$1" "$shared/wallpaper"
+[[ -z ${1:-} ]] || { cp -- "$1" "$shared/wallpaper" && chmod 644 "$shared/wallpaper"; }
 cp -- "$HOME/.local/state/rice/colors.json" "$shared/colors.json"
+chmod 644 "$shared/colors.json"
 look=$("${BASH_SOURCE[0]%/*}/look")
 jq '{user: env.USER, monitors, primary, layout, variant, sensitivity, flatMouse, clock24, lockBlur, lockClockSize, lockAvatar, rounding, border, dark, font: (.lockFont // "Inter")}
     | with_entries(select(.value != null))' <<< "$look" > "$shared/settings.json"
-if [[ -f $HOME/.face ]]; then cp -L -- "$HOME/.face" "$shared/face"; else rm -f -- "$shared/face"; fi
-chmod 644 "$shared"/*
+chmod 644 "$shared/settings.json"
+if [[ -f $HOME/.face ]]; then cp -L -- "$HOME/.face" "$shared/face" && chmod 644 "$shared/face"; else rm -f -- "$shared/face"; fi

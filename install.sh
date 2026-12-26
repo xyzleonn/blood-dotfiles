@@ -22,6 +22,8 @@ echo "▸ Installing Blood dotfiles..."
 backup_and_copy "$ROOT/quickshell"       "$HOME/.config/quickshell"
 backup_and_copy "$ROOT/rice/themes/blood.json" "$HOME/.config/rice/themes/blood.json"
 backup_and_copy "$ROOT/rice/wallpapers/blood.png" "$HOME/.config/rice/wallpapers/blood.png"
+backup_and_copy "$ROOT/rice/wallpapers/blood-1440p.png" "$HOME/.config/rice/wallpapers/blood-1440p.png"
+backup_and_copy "$ROOT/rice/wallpapers/blood-1080p.png" "$HOME/.config/rice/wallpapers/blood-1080p.png"
 backup_and_copy "$ROOT/rice/wallpapers/blood-tall.png" "$HOME/.config/rice/wallpapers/blood-tall.png"
 backup_and_copy "$ROOT/rice/blood-icons" "$HOME/.config/rice/blood-icons"
 backup_and_copy "$ROOT/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
@@ -89,8 +91,12 @@ if command -v magick >/dev/null && command -v rsvg-convert >/dev/null; then
 fi
 
 # Apply colors if wallpaper exists
-if [[ -x "$HOME/.config/hypr/scripts/recolor" ]]; then
-    "$HOME/.config/hypr/scripts/recolor" "$HOME/.config/rice/wallpapers/blood.png" >/dev/null 2>&1 || true
+if command -v matugen >/dev/null; then
+    if [[ -x "$HOME/.config/hypr/scripts/recolor" ]]; then
+        "$HOME/.config/hypr/scripts/recolor" "$HOME/.config/rice/wallpapers/blood.png" || echo "▸ recolor failed (check matugen config)."
+    fi
+else
+    echo "▸ matugen is missing: install the packages, then run ~/.config/hypr/scripts/recolor."
 fi
 
 # Lock screen and screen-off times
