@@ -10,7 +10,18 @@ Singleton {
     readonly property string fallback: Config.wallpaperDir + "/dusk.jpg"
 
     readonly property string themed: Config.s.themeWallpaper ? Theme.wallpaper : ""
-    function scene(screenName) { const s = Quickshell.screens.find(x => x.name === screenName); return themed && s && s.height > s.width ? Theme.wallpaperTall : themed; }
+    function scene(screenName) {
+        const s = Quickshell.screens.find(x => x.name === screenName);
+        if (!themed || !s) return themed;
+        if (s.height > s.width) return Theme.wallpaperTall;
+        if (Theme.blood) {
+            const pxW = Math.round(s.width * (s.devicePixelRatio || 1));
+            if (pxW <= 1920 && Theme.picture("blood-1080p.png")) return Theme.picture("blood-1080p.png");
+            if (pxW <= 2560 && Theme.picture("blood-1440p.png")) return Theme.picture("blood-1440p.png");
+            return Theme.picture("blood.png") || themed;
+        }
+        return themed;
+    }
     // shown for a moment while choosing, nothing is saved: a path, and for which monitor ("" = every one)
     property string peekPath: ""
     property string peekScreen: ""
