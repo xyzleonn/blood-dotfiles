@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Little terminal programs in the colors of the theme, for the launcher (quickshell/Toys.qml).
+#
+# toy list        the ones that are installed, one per line
+# toy run NAME    starts one in this terminal
+# toy theme       colors for cava and btop, called by recolor. A config you changed yourself stays.
+set -euo pipefail
+conf=$HOME/.config
+declare -A needs=([matrix]=cmatrix [bonsai]=cbonsai [aquarium]=asciiquarium [bars]=cava [pipes]=pipes.sh [train]=sl [clock]=tty-clock)
+
+# The rest needs nothing: it uses the 16 colors of the terminal, where 4 to 6 come from the theme.
+theme() {
+    local colors=$conf/foot/colors.ini file=$conf/cava/config key n=0
+    [[ -r $colors ]] || return 0
+    mkdir -p "$conf/cava/themes" "$conf/btop"
+    # a theme file, so an open cava can take the new colors
+    {
+        echo '[color]'
+        echo 'gradient = 1'
+        for key in regular4 regular6 regular5 bright5; do
+            n=$((n + 1))
+            sed -n "s/^$key=\([0-9a-fA-F]\{6\}\)$/gradient_color_$n = '#\1'/p" "$colors"
+        done
+    } > "$conf/cava/themes/rice"
+    # what cava writes on its first start has only comments and empty sections
+    if ! grep -qsvE '^[[:space:]]*([;#[]|$)' "$file"; then printf '%s\n' '[color]' "theme = 'rice'" > "$file"; fi
+    pkill -USR2 -u "$UID" -x cava || true
+
+    # "TTY" is btop's name for the colors of the terminal
+    file=$conf/btop/btop.conf
+    if [[ ! -s $file ]]; then printf '%s\n' 'color_theme = "TTY"' 'theme_background = false' > "$file"
+    elif grep -q '^color_theme = "Default"' "$file"; then sed -i 's/^color_theme = .*/color_theme = "TTY"/; s/^theme_background = .*/theme_background = false/' "$file"; fi
+}
+
+case ${1-} in
+    list) for name in "${!needs[@]}"; do if command -v "${needs[$name]}" >/dev/null; then echo "$name"; fi; done | sort ;;
+    theme) theme ;;
+    run)
+        case ${2-} in
+            matrix)   exec cmatrix -b -C blue ;;
+            bonsai)   exec cbonsai -li ;; # not -S, that ends as soon as the window changes its size
+            aquarium) exec asciiquarium ;;
+            bars)     theme; exec cava ;;
+            pipes)    exec pipes.sh -p 3 -R -c 4 -c 5 -c 6 ;;
+            train)    exec sl ;;
+            clock)    exec tty-clock -c -b -C 4 -f '%a %d %b' ;;
+            *)        echo "Unknown: ${2-}" >&2; exit 1 ;;
+        esac ;;
+    *) sed -n '2,6s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
+esac

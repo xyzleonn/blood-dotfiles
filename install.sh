@@ -30,9 +30,10 @@ backup_and_copy "$ROOT/fonts/blood"      "$HOME/.local/share/fonts/blood"
 backup_and_copy "$ROOT/icons/Blood"      "$HOME/.local/share/icons/Blood"
 
 mkdir -p "$HOME/.config/hypr/scripts"
-for s in app-icons recolor look; do
-    backup_and_copy "$ROOT/hypr/scripts/$s" "$HOME/.config/hypr/scripts/$s"
-    chmod +x "$HOME/.config/hypr/scripts/$s"
+for f in "$ROOT"/hypr/scripts/*; do
+    s="${f##*/}"
+    backup_and_copy "$f" "$HOME/.config/hypr/scripts/$s"
+    [[ $s == *.sh ]] || chmod +x "$HOME/.config/hypr/scripts/$s"   # *.sh are only read by others
 done
 
 # Ensure rice settings default to Blood

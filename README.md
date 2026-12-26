@@ -79,7 +79,7 @@ V2 is active by default for `07–12`; the original V1 implementations are kept 
 | `rice/wallpapers/` | `blood.png` (1920×1080) and `blood-tall.png` (1080×1920) halftone drop wallpapers |
 | `fastfetch/` | proportional high-res ASCII Blood drop logo + Blood-styled `config.jsonc` |
 | `fonts/blood/` | `Anton`, `OpenMono Kinky` (Regular/Italic), `OpenMono Condensed Medium`, `OpenMono Nerd` (Regular/Bold) + SIL OFL licenses |
-| `hypr/scripts/` | `app-icons`, `recolor`, `look` |
+| `hypr/scripts/` | the helpers behind the shell: `ask`, `ai-usage`, `notes`, `calendar`, `screenshot`, `updates` and the rest, plus `app-icons`, `recolor`, `look` |
 | `assets/` | raymarched Bayer-4×4 animated (`banner.webp`) and static (`banner.png`) banners, torn red section stamps (`h-*.png`), `badges.svg`, `divider.svg`, and `icons-showcase.png` |
 | `install.sh` | non-destructive installer with timestamped backups |
 
