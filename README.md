@@ -21,7 +21,10 @@
 ### <img src="assets/h-preview.png" alt="PREVIEW" height="44" />
 
 <p align="center">
-  <img src="assets/desktop-preview.jpg" alt="Blood desktop running live on Hyprland + Quickshell with the Bayer-dithered 4K wallpaper, BloodDrop top bar, LOCAL TIME card, VeinFlow, Cardiac, Drip Pump widgets, and stamped workspaces" width="100%" />
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/desktop-preview.jpg">
+    <img src="assets/desktop-preview.webp" alt="Blood desktop running live on Hyprland + Quickshell with animated BloodWallFx, Bayer-dithered 4K wallpaper, BloodDrop top bar, LOCAL TIME card, VeinFlow, Cardiac, Drip Pump widgets, and stamped workspaces" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
