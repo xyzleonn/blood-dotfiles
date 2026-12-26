@@ -42,6 +42,12 @@ PanelWindow {
     }
     Picture { id: a }
     Picture { id: b }
+    Loader {
+        z: 1.5
+        anchors.fill: parent
+        active: Theme.blood && Config.s.themeWallpaper && !Wall.peeking
+        sourceComponent: BloodWallFx { active: !Spaces.covered(win.modelData.name) }
+    }
 
     DropArea {
         id: drop
