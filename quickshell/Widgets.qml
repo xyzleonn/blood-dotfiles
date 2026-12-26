@@ -17,18 +17,18 @@ Singleton {
         note: { name: "Note", icon: "󰎞", at: [1, 0.3] },
         todo: { name: "To-do", icon: "󰝖", at: [1, 0.65] },
         music: { name: "Music", icon: "󰝚", at: [1, 1] },
-        veinflow: { name: "VeinFlow (Blood)", icon: "󰣐", at: [0, 0.25] },
-        cardiac: { name: "Cardiac (Blood)", icon: "󰋑", at: [0.5, 0.25] },
-        bloodbank: { name: "Blood Bank (Blood)", icon: "󰍛", at: [1, 0.25] },
-        ecg: { name: "ECG Scope (Blood)", icon: "󰄪", at: [0, 0.65] },
-        pressure: { name: "Pressure (Blood)", icon: "󰓅", at: [0.5, 0.65] },
-        drip: { name: "Drip Pump (Blood)", icon: "󰖌", at: [1, 0.65] },
-        bloodclock: { name: "Chrono Clock (Blood)", icon: "󰥔", at: [0, 0] },
-        bloodcal: { name: "Calendar (Blood)", icon: "󰃭", at: [0.5, 0] },
-        bloodweather: { name: "Atmosphere (Blood)", icon: "󰖕", at: [1, 0] },
-        bloodmusic: { name: "Vinyl (Blood)", icon: "󰝚", at: [0, 0.45] },
-        bloodtodo: { name: "Checklist (Blood)", icon: "󰝖", at: [0.5, 0.45] },
-        bloodstatus: { name: "Switchboard (Blood)", icon: "󰒓", at: [1, 0.45] }
+        veinflow: { name: "VeinFlow", icon: "󰣐", at: [0, 0.25] },
+        cardiac: { name: "Cardiac", icon: "󰋑", at: [0.5, 0.25] },
+        bloodbank: { name: "Blood Bank", icon: "󰍛", at: [1, 0.25] },
+        ecg: { name: "ECG Scope", icon: "󰄪", at: [0, 0.65] },
+        pressure: { name: "Pressure", icon: "󰓅", at: [0.5, 0.65] },
+        drip: { name: "Drip", icon: "󰖌", at: [1, 0.65] },
+        bloodclock: { name: "Chrono", icon: "󰥔", at: [0, 0] },
+        bloodcal: { name: "Calendar", icon: "󰃭", at: [0.5, 0] },
+        bloodweather: { name: "Atmosphere", icon: "󰖕", at: [1, 0] },
+        bloodmusic: { name: "Vinyl", icon: "󰝚", at: [0, 0.45] },
+        bloodtodo: { name: "Checklist", icon: "󰝖", at: [0.5, 0.45] },
+        bloodstatus: { name: "Switches", icon: "󰒓", at: [1, 0.45] }
     })
     readonly property var all: raw().filter(w => w && typeof w.id === "string" && kinds[w.kind])
 

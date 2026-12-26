@@ -132,7 +132,7 @@ Item {
                     model: Object.keys(Widgets.kinds)
                     Button {
                         required property string modelData
-                        width: 130
+                        width: 162
                         icon: Widgets.kinds[modelData].icon; text: Widgets.kinds[modelData].name; size: 13
                         onClicked: Widgets.add(modelData, root.screenName)
                     }
