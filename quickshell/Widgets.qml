@@ -16,7 +16,13 @@ Singleton {
         stats: { name: "System", icon: "󰍛", at: [1, 0] },
         note: { name: "Note", icon: "󰎞", at: [1, 0.3] },
         todo: { name: "To-do", icon: "󰝖", at: [1, 0.65] },
-        music: { name: "Music", icon: "󰝚", at: [1, 1] }
+        music: { name: "Music", icon: "󰝚", at: [1, 1] },
+        veinflow: { name: "VeinFlow (Blood)", icon: "󰣐", at: [0, 0.25] },
+        cardiac: { name: "Cardiac (Blood)", icon: "󰋑", at: [0.5, 0.25] },
+        bloodbank: { name: "Blood Bank (Blood)", icon: "󰍛", at: [1, 0.25] },
+        ecg: { name: "ECG Scope (Blood)", icon: "󰄪", at: [0, 0.65] },
+        pressure: { name: "Pressure (Blood)", icon: "󰓅", at: [0.5, 0.65] },
+        drip: { name: "Drip Pump (Blood)", icon: "󰖌", at: [1, 0.65] }
     })
     readonly property var all: raw().filter(w => w && typeof w.id === "string" && kinds[w.kind])
 
